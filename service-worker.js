@@ -29,6 +29,7 @@ const RAW_ASSETS = [
   'index.html',
   'styles.css',
   'main.js',
+  'zikirmatik.js',
   'firebase-config.js',
   'manifest.webmanifest',
 

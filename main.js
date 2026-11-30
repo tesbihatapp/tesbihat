@@ -731,6 +731,10 @@ const PRAYER_CONFIG = {
     label: 'Cevşen-i Kebîr',
     cevsen: true,
   },
+  zikirmatik: {
+    label: 'Zikirmatik',
+    zikirmatik: true,
+  },
   zikirler: {
     label: 'Zikirler',
     zikirManager: true,
@@ -787,6 +791,12 @@ const CEVSEN_PART_MAP = new Map(CEVSEN_PARTS.map((part) => [part.id, part]));
 
 const HOME_QUICK_LINKS = [
   {
+    id: 'zikirmatik',
+    label: 'Zikirmatik',
+    description: 'Dijital tesbih, hedef ve günlük sayım',
+    icon: '📿',
+  },
+  {
     id: 'ucaylar',
     label: 'Üç Aylar',
     description: 'İçerikler ve çetele takibi',
@@ -808,7 +818,7 @@ const HOME_QUICK_LINKS = [
     id: 'zikirler',
     label: 'Zikirler',
     description: 'Günlük zikirlere erişim',
-    icon: '📿',
+    icon: '📖',
   },
   {
     id: 'dualar',
@@ -1331,6 +1341,9 @@ async function loadPrayerContent(prayerId) {
   if (!config || !config.sharedDua) {
     cleanupSharedDuaUI();
   }
+  if ((!config || !config.zikirmatik) && window.Zikirmatik) {
+    window.Zikirmatik.destroy();
+  }
 
   if (!config) {
     content.innerHTML = `<div class="card">Seçtiğiniz vakit bulunamadı.</div>`;
@@ -1349,6 +1362,15 @@ async function loadPrayerContent(prayerId) {
 
   if (config.zikirManager) {
     await renderZikirManager(content);
+    return;
+  }
+
+  if (config.zikirmatik) {
+    if (window.Zikirmatik) {
+      window.Zikirmatik.render(content);
+    } else {
+      content.innerHTML = `<div class="card">${uiText('Zikirmatik yüklenemedi. Lütfen sayfayı yenileyin.')}</div>`;
+    }
     return;
   }
 
