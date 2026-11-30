@@ -1,22 +1,29 @@
 /* == Tesbihat SW: prod + staging uyumlu ===============================
-   - Prod path:    /tesbihat/
-   - Staging path: /tesbihat/staging/
-   - SW, scope’una bakıp doğru BASE_PATH’i ve CACHE_NAME’i seçer.
-   - Cache politikası: cache-first (+ runtime cache yazma)
+   - BASE_PATH, service worker'ın scope'undan türetilir:
+       prod    → https://tesbihat.app/          (scope: /)
+       staging → https://tesbihat.app/staging/  (scope: /staging/)
+     Böylece alan adı ya da alt dizin değişse de önbellek yolları doğru kalır.
+   - Önbellek politikası: "stale-while-revalidate". Dosya önbellekte varsa
+     anında oradan verilir (zayıf bağlantıda da hızlı, çevrim dışıyken de
+     çalışır) ve arka planda ağdan güncellenir; güncel sürüm bir sonraki
+     açılışta görünür. CACHE_VERSION artırıldığında yeni service worker
+     bütün dosyaları baştan indirir ve sayfa "yeni sürüm" bildirimi gösterir.
    - SPA/deep link için: navigate isteklerinde index.html fallback
    =================================================================== */
 
-/* Versiyon numarasını her “önemli” değişimde artır ki eski cache temizlensin. */
-const CACHE_VERSION = 'v61';
+/* Precache'i yenilemek ve eski önbellekleri temizlemek için her sürümde artır. */
+const CACHE_VERSION = 'v57';
 
-/* Scope → /tesbihat/  veya  /tesbihat/staging/  tespiti */
-const SCOPE_URL = self.registration && self.registration.scope ? new URL(self.registration.scope) : new URL('/', self.location.origin);
-const PATHNAME   = SCOPE_URL.pathname;                       // örn: /tesbihat/  veya  /tesbihat/staging/
-const IS_STAGING = PATHNAME.includes('/tesbihat/staging/');  // staging mi?
-const BASE_PATH  = IS_STAGING ? '/tesbihat/staging/' : '/tesbihat/';
+/* Scope → BASE_PATH (her zaman / ile biter) */
+const SCOPE_URL = self.registration && self.registration.scope
+  ? new URL(self.registration.scope)
+  : new URL('./', self.location.href);
+const BASE_PATH = SCOPE_URL.pathname.endsWith('/') ? SCOPE_URL.pathname : `${SCOPE_URL.pathname}/`;
+const IS_STAGING = /\/staging\/$/.test(BASE_PATH);
 
-/* Ortam bazlı cache adı (karışmasın diye farklı) */
-const CACHE_NAME = `tesbihat-${IS_STAGING ? 'staging' : 'prod'}-${CACHE_VERSION}`;
+/* Ortam bazlı önbellek adı: prod ve staging birbirinin önbelleğini silmesin */
+const CACHE_PREFIX = `tesbihat-${IS_STAGING ? 'staging' : 'prod'}-`;
+const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 
 /* Kökteki dosyaların listelemesi — BASE_PATH ile ön eklenir */
 const RAW_ASSETS = [
@@ -24,11 +31,9 @@ const RAW_ASSETS = [
   'index.html',
   'styles.css',
   'main.js',
-  'quran.js',
-  'quran.css',
-  'storage.js',
-  'auth.js',
-  'sync.js',
+  'zikirmatik.js',
+  'vendor/marked.min.js',
+  'vendor/purify.min.js',
   'firebase-config.js',
   'manifest.webmanifest',
 
@@ -52,8 +57,6 @@ const RAW_ASSETS = [
   'TesbihatinOnemi.txt',
   'zikir-defaults.json',
   'names.json',
-  'assets/quran/meta.json',
-  'assets/quran/surah_page_map.json',
 
   // Üç Aylar
   'uc-aylar/recep/manifest.json',
@@ -84,7 +87,8 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE_NAME);
     const results = await Promise.allSettled(
       ASSETS.map((assetPath) =>
-        cache.add(assetPath).catch((error) => {
+        // HTTP önbelleğini atla: yeni sürümün dosyaları eksiksiz insin.
+        cache.add(new Request(assetPath, { cache: 'reload' })).catch((error) => {
           console.warn('[SW] Precache atlandı:', assetPath, error);
           throw error;
         })
@@ -111,7 +115,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(k => k.startsWith('tesbihat-') && k !== CACHE_NAME)
+          .filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)
           .map(k => caches.delete(k))
       )
     ).then(() => self.clients.claim())
@@ -129,28 +133,31 @@ self.addEventListener('fetch', (event) => {
 
   const isNavigation = req.mode === 'navigate';
 
-  event.respondWith(
-    caches.match(req).then(cached => {
-      if (cached) return cached;
+  // Arka planda ağdan güncelle (dosyalarda HTTP önbelleğini sunucuyla doğrula).
+  const networkPromise = fetch(isNavigation ? req : new Request(req, { cache: 'no-cache' }));
+  let cacheWrite = Promise.resolve();
+  const networkUpdate = networkPromise.then((res) => {
+    if (res && res.ok) {
+      const copy = res.clone();
+      cacheWrite = caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+    }
+    return res;
+  });
+  // Yanıt önbellekten verilse bile güncelleme bitene kadar SW ayakta kalsın.
+  event.waitUntil(networkUpdate.then(() => cacheWrite).catch(() => {}));
 
-      // network → cache’e yaz → dön
-      return fetch(req)
-        .then(res => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => {
-          // offline fallback: SPA/deeplink’te index.html
-          if (isNavigation) {
-            return caches.match(BASE_PATH + 'index.html')
-                   || caches.match(BASE_PATH); // directory index denemesi
-          }
-          // asset ise, sessizce düş
-          return new Response('', { status: 504 });
-        });
-    })
-  );
+  event.respondWith((async () => {
+    const cached = await caches.match(req, { ignoreSearch: isNavigation });
+    if (cached) return cached;
+    try {
+      return await networkUpdate;
+    } catch (error) {
+      // Çevrim dışı ve önbellekte yok: sayfa istekleri için uygulama kabuğu.
+      if (isNavigation) {
+        const shell = (await caches.match(BASE_PATH + 'index.html')) || (await caches.match(BASE_PATH));
+        if (shell) return shell;
+      }
+      return new Response('', { status: 504, statusText: 'Offline' });
+    }
+  })());
 });
