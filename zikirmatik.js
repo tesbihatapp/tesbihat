@@ -32,7 +32,7 @@
       padLabel: 'Saymak için dokunun',
       padAria: '{label}: {count} / {target}. Saymak için dokunun.',
       padAriaFree: '{label}: {count}. Saymak için dokunun.',
-      hint: 'Boşluk veya Enter tuşuyla da sayabilirsiniz.',
+      hint: 'Klavyede Boşluk veya Enter ile sayabilir, − ile geri alabilirsiniz.',
       round: 'Tur {n}',
       total: 'Toplam {n}',
       step: 'Adım {current}/{total}',
@@ -79,7 +79,7 @@
       padLabel: 'Tap to count',
       padAria: '{label}: {count} of {target}. Tap to count.',
       padAriaFree: '{label}: {count}. Tap to count.',
-      hint: 'You can also count with the Space or Enter key.',
+      hint: 'On a keyboard, press Space or Enter to count and − to undo.',
       round: 'Round {n}',
       total: 'Total {n}',
       step: 'Step {current}/{total}',
@@ -766,14 +766,19 @@
     }
     const key = event.key;
     const onButton = tag === 'button' || tag === 'summary' || tag === 'a';
-    if ((key === ' ' || key === 'Enter') && !onButton) {
-      event.preventDefault();
+    const isCountKey = ((key === ' ' || key === 'Enter') && !onButton) || key === '+';
+    const isUndoKey = key === '-' || (key === 'Backspace' && !onButton);
+    if (!isCountKey && !isUndoKey) {
+      return;
+    }
+    event.preventDefault();
+    // Tuşu basılı tutmak sayımı hızla artırmasın.
+    if (event.repeat) {
+      return;
+    }
+    if (isCountKey) {
       increment();
-    } else if (key === 'ArrowUp' || key === '+') {
-      event.preventDefault();
-      increment();
-    } else if (key === 'ArrowDown' || key === '-' || (key === 'Backspace' && !onButton)) {
-      event.preventDefault();
+    } else {
       undo();
     }
   }
@@ -786,6 +791,10 @@
   }
 
   /* ------------------------------------------------------------- render */
+
+  function supportsVibration() {
+    return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+  }
 
   function buildToggle(name, icon, labelKey) {
     const button = el('button', 'zm-toggle');
@@ -872,7 +881,11 @@
     controls.append(undoButton, resetButton);
 
     const toggles = el('div', 'zm-toggles');
-    toggles.append(buildToggle('haptic', '📳', 'haptic'), buildToggle('sound', '🔊', 'sound'));
+    // iPhone gibi titreşim desteği olmayan cihazlarda bu düğme gösterilmez.
+    if (supportsVibration()) {
+      toggles.append(buildToggle('haptic', '📳', 'haptic'));
+    }
+    toggles.append(buildToggle('sound', '🔊', 'sound'));
     if (supportsWakeLock()) {
       toggles.append(buildToggle('keepAwake', '☀️', 'keepAwake'));
     }
