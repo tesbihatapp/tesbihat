@@ -72,14 +72,23 @@ const UCAYLAR_MONTHS = {
 const UCAYLAR_RAMAZAN_DEFAULT_FIELD_IDS = ['mukabele', 'teravih', 'itikaf'];
 const UCAYLAR_DEFAULTS_VERSION = 5;
 
-// Üç Aylar (Hijri) tarih aralıkları.
+// Üç Aylar (Hijri) tarih aralıkları — Diyanet dini günler takvimine göre.
+// Her yıl yeni sezon (Recep başlangıç yılı anahtarıyla) eklenmelidir.
 // Not: Bu aralıklar Gregoryen (YYYY-MM-DD) olarak tutulur ve aylar yıl sınırını aşabilir.
 // Karşılaştırmalarda timezone kaynaklı gün kaymasını önlemek için Date.UTC kullanıyoruz.
 const UCAYLAR_DATE_RANGES = {
+  // Hicri 1447
   2025: {
     recep: { start: '2025-12-21', end: '2026-01-19' },
     saban: { start: '2026-01-20', end: '2026-02-18' },
     ramazan: { start: '2026-02-19', end: '2026-03-19' },
+  },
+  // Hicri 1448: Üç Aylar 10 Aralık 2026, Şaban 9 Ocak 2027, Ramazan 8 Şubat 2027,
+  // Ramazan Bayramı 9 Mart 2027.
+  2026: {
+    recep: { start: '2026-12-10', end: '2027-01-08' },
+    saban: { start: '2027-01-09', end: '2027-02-07' },
+    ramazan: { start: '2027-02-08', end: '2027-03-08' },
   },
 };
 
@@ -116,7 +125,7 @@ const BASE_THEME_TOKENS = {
     'counter-shadow': '0 16px 30px rgba(31, 84, 255, 0.25)',
     'counter-shadow-complete': '0 22px 48px rgba(40, 177, 120, 0.35)',
     'counter-complete-bg': 'linear-gradient(145deg, #22c55e 0%, #16a34a 100%)',
-    'counter-complete-text': '#22c55e',
+    'counter-complete-text': '#15803d',
     'tooltip-bg': 'rgba(255, 255, 255, 0.98)',
     'tooltip-text': '#2b2b2b',
     'tooltip-border': 'rgba(85, 107, 47, 0.2)',
@@ -731,6 +740,10 @@ const PRAYER_CONFIG = {
     label: 'Cevşen-i Kebîr',
     cevsen: true,
   },
+  zikirmatik: {
+    label: 'Zikirmatik',
+    zikirmatik: true,
+  },
   zikirler: {
     label: 'Zikirler',
     zikirManager: true,
@@ -787,6 +800,12 @@ const CEVSEN_PART_MAP = new Map(CEVSEN_PARTS.map((part) => [part.id, part]));
 
 const HOME_QUICK_LINKS = [
   {
+    id: 'zikirmatik',
+    label: 'Zikirmatik',
+    description: 'Dijital tesbih, hedef ve günlük sayım',
+    icon: '📿',
+  },
+  {
     id: 'ucaylar',
     label: 'Üç Aylar',
     description: 'İçerikler ve çetele takibi',
@@ -808,7 +827,7 @@ const HOME_QUICK_LINKS = [
     id: 'zikirler',
     label: 'Zikirler',
     description: 'Günlük zikirlere erişim',
-    icon: '📿',
+    icon: '📖',
   },
   {
     id: 'dualar',
@@ -1107,6 +1126,7 @@ const state = {
   appRoot: null,
   counters: initialCounterStorage.values,
   counterCompletions: initialCounterStorage.completions,
+  counterDate: initialCounterStorage.date || getTodayKey(),
   themeSelection: loadThemeSelection(),
   currentPrayer: 'home',
   duaSource: loadSelectedDuaSource(),
@@ -1249,6 +1269,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') {
+      return;
+    }
+    if (rolloverCountersIfNewDay() && TRACKED_PRAYER_SET.has(state.currentPrayer)) {
+      setActivePrayer(state.currentPrayer);
+    }
+  });
+
   setActivePrayer(state.currentPrayer);
 });
 
@@ -1321,6 +1350,9 @@ async function loadPrayerContent(prayerId) {
   if (!config || !config.sharedDua) {
     cleanupSharedDuaUI();
   }
+  if ((!config || !config.zikirmatik) && window.Zikirmatik) {
+    window.Zikirmatik.destroy();
+  }
 
   if (!config) {
     content.innerHTML = `<div class="card">Seçtiğiniz vakit bulunamadı.</div>`;
@@ -1339,6 +1371,15 @@ async function loadPrayerContent(prayerId) {
 
   if (config.zikirManager) {
     await renderZikirManager(content);
+    return;
+  }
+
+  if (config.zikirmatik) {
+    if (window.Zikirmatik) {
+      window.Zikirmatik.render(content);
+    } else {
+      content.innerHTML = `<div class="card">${uiText('Zikirmatik yüklenemedi. Lütfen sayfayı yenileyin.')}</div>`;
+    }
     return;
   }
 
@@ -1508,7 +1549,7 @@ function buildUcAylarSummaryCard() {
     label.textContent = `${labelText}:`;
 
     const value = document.createElement('span');
-    value.textContent = range ? `${range.start} → ${range.end}` : 'tanımsız';
+    value.textContent = range ? `${formatDateForDisplay(range.start)} – ${formatDateForDisplay(range.end)}` : 'tanımsız';
 
     row.append(label, document.createTextNode(' '), value);
     return row;
@@ -1969,7 +2010,7 @@ function renderUcAylarTrackerPanel(panel, monthKey) {
       return;
     }
     if (activeRange) {
-      rangeInfoEl.textContent = `Geçerli aralık: ${activeRange.start} → ${activeRange.end}`;
+      rangeInfoEl.textContent = `Geçerli aralık: ${formatDateForDisplay(activeRange.start)} – ${formatDateForDisplay(activeRange.end)}`;
       return;
     }
     const knownRanges = listUcAylarRangesForMonth(monthKey);
@@ -7214,10 +7255,68 @@ function getUcAylarRangeForStartYear(monthKey, year) {
   return matching.sort((a, b) => a.startUtcMs - b.startUtcMs)[0];
 }
 
+/**
+ * Referans güne göre gösterilecek Üç Aylar sezonunu seçer:
+ * 1) Gün bir sezonun içindeyse (Recep başı → Ramazan sonu) o sezon,
+ * 2) değilse en yakın gelecek sezon,
+ * 3) o da yoksa en son biten sezon.
+ * Böylece ayların hepsi aynı sezondan seçilir; içinde bulunulan sezon,
+ * ileride eklenecek bir sonraki sezonun gerisinde kalmaz.
+ */
+function selectUcAylarSeasonYear(referenceDateKey) {
+  const seasons = UCAYLAR_DATE_RANGES && typeof UCAYLAR_DATE_RANGES === 'object' ? UCAYLAR_DATE_RANGES : {};
+  const spans = Object.entries(seasons)
+    .map(([seasonYearRaw, season]) => {
+      if (!season || typeof season !== 'object') {
+        return null;
+      }
+      const ranges = Object.keys(UCAYLAR_MONTHS)
+        .map((monthKey) => normalizeUcAylarRange(season[monthKey]))
+        .filter(Boolean);
+      if (!ranges.length) {
+        return null;
+      }
+      return {
+        seasonYear: seasonYearRaw,
+        startUtcMs: Math.min(...ranges.map((range) => range.startUtcMs)),
+        endUtcMs: Math.max(...ranges.map((range) => range.endUtcMs)),
+      };
+    })
+    .filter(Boolean);
+  if (!spans.length) {
+    return null;
+  }
+
+  const referenceUtcMs = dateKeyToUtcMs(isValidDateKey(referenceDateKey) ? referenceDateKey : getTodayKey());
+  if (!Number.isFinite(referenceUtcMs)) {
+    return spans[0].seasonYear;
+  }
+
+  const current = spans.find((span) => referenceUtcMs >= span.startUtcMs && referenceUtcMs <= span.endUtcMs);
+  if (current) {
+    return current.seasonYear;
+  }
+  const upcoming = spans
+    .filter((span) => span.startUtcMs > referenceUtcMs)
+    .sort((a, b) => a.startUtcMs - b.startUtcMs);
+  if (upcoming.length) {
+    return upcoming[0].seasonYear;
+  }
+  return spans.slice().sort((a, b) => b.endUtcMs - a.endUtcMs)[0].seasonYear;
+}
+
 function selectClosestUcAylarRange(monthKey, referenceDateKey) {
   const ranges = listUcAylarRangesForMonth(monthKey);
   if (!ranges.length) {
     return null;
+  }
+
+  const seasonYear = selectUcAylarSeasonYear(referenceDateKey);
+  if (seasonYear !== null) {
+    const seasonRange = normalizeUcAylarRange(UCAYLAR_DATE_RANGES[seasonYear] && UCAYLAR_DATE_RANGES[seasonYear][monthKey]);
+    if (seasonRange) {
+      return { ...seasonRange, seasonYear: Number.parseInt(seasonYear, 10) || null };
+    }
   }
 
   const referenceUtcMs = dateKeyToUtcMs(isValidDateKey(referenceDateKey) ? referenceDateKey : getTodayKey());
@@ -7667,7 +7766,7 @@ function injectAutoCounters(markdown) {
       continue;
     }
 
-    const match = line.match(/\(\s*(\d+)\s*(?:defa)?\)\D*$/i);
+    const match = line.match(/\(\s*(\d+)\s*(?:defa|kere|kez|times|x)?\s*\)\D*$/i);
     if (!match) {
       continue;
     }
@@ -8107,27 +8206,52 @@ function setupCounters(container, prayerId) {
     const displayButton = document.createElement('button');
     displayButton.className = 'counter-display';
     displayButton.type = 'button';
-    displayButton.textContent = savedValue;
     displayButton.title = 'Sayacı artır';
+    const displayValue = document.createElement('span');
+    displayValue.className = 'counter-display__value';
+    displayValue.textContent = savedValue;
+    const displayTarget = document.createElement('span');
+    displayTarget.className = 'counter-display__target';
+    const displayInner = document.createElement('span');
+    displayInner.className = 'counter-display__inner';
+    displayInner.append(displayValue, displayTarget);
+    displayButton.append(displayInner);
 
     headerRow.append(displayButton);
 
-    const progress = document.createElement('div');
-    progress.className = 'counter-progress';
+    // İnce ilerleme çubuğu (görsel; değer düğmenin aria-label'ında okunur)
+    const bar = document.createElement('div');
+    bar.className = 'counter-bar';
+    bar.setAttribute('aria-hidden', 'true');
+    const barFill = document.createElement('span');
+    barFill.className = 'counter-bar__fill';
+    bar.append(barFill);
+    bar.hidden = !(target > 0);
+
+    const completion = document.createElement('div');
+    completion.className = 'counter-completions muted';
+
+    const undoButton = document.createElement('button');
+    undoButton.className = 'counter-reset counter-undo';
+    undoButton.type = 'button';
+    undoButton.textContent = '−1';
+    undoButton.title = 'Son sayımı geri al';
+    undoButton.setAttribute('aria-label', 'Son sayımı geri al');
 
     const resetButton = document.createElement('button');
     resetButton.className = 'counter-reset';
     resetButton.type = 'button';
     resetButton.textContent = 'Sıfırla';
 
+    const buttons = document.createElement('div');
+    buttons.className = 'counter-buttons';
+    buttons.append(undoButton, resetButton);
+
     const actions = document.createElement('div');
     actions.className = 'counter-actions';
-    actions.append(progress, resetButton);
+    actions.append(completion, buttons);
 
-    const completion = document.createElement('div');
-    completion.className = 'counter-completions muted';
-
-    wrapper.append(headerRow, actions, completion);
+    wrapper.append(headerRow, bar, actions);
 
     const parentBlock = node.parentElement;
     if (parentBlock && ['P', 'LI', 'DIV'].includes(parentBlock.tagName)) {
@@ -8140,37 +8264,61 @@ function setupCounters(container, prayerId) {
       node.replaceWith(wrapper);
     }
 
-    let currentValue = savedValue;
-    updateCounterUI(wrapper, currentValue, target);
+    updateCounterUI(wrapper, savedValue, target);
+
+    // Değer her seferinde state'ten okunur: "Tesbihatı tamamladım" ya da gün
+    // değişimi sayaçları dışarıdan sıfırladığında eski değerle devam edilmesin.
+    const readValue = () => (Number.isFinite(state.counters[counterKey]) ? state.counters[counterKey] : 0);
 
     const increment = () => {
+      const currentValue = readValue();
       if (target > 0 && currentValue >= target) {
         return;
       }
       const nextValue = currentValue + 1;
       const reachedTarget = target > 0 && currentValue < target && nextValue >= target;
 
-      currentValue = nextValue;
-      state.counters[counterKey] = currentValue;
+      state.counters[counterKey] = nextValue;
       if (reachedTarget) {
         state.counterCompletions[counterKey] = (state.counterCompletions[counterKey] || 0) + 1;
       }
       saveCounters();
-      updateCounterUI(wrapper, currentValue, target);
+      updateCounterUI(wrapper, nextValue, target);
+
+      if (reachedTarget) {
+        wrapper.classList.remove('counter-celebrate');
+        void wrapper.offsetWidth;
+        wrapper.classList.add('counter-celebrate');
+      }
 
       const hapticType = target > 0 && nextValue >= target ? 'complete' : 'increment';
       triggerCounterHaptic(hapticType);
     };
 
-    const reset = () => {
+    const undo = () => {
+      const currentValue = readValue();
       if (currentValue === 0) {
         triggerCounterHaptic('soft');
         return;
       }
-      currentValue = 0;
-      state.counters[counterKey] = currentValue;
+      if (target > 0 && currentValue === target && state.counterCompletions[counterKey] > 0) {
+        state.counterCompletions[counterKey] -= 1;
+      }
+      const nextValue = currentValue - 1;
+      state.counters[counterKey] = nextValue;
       saveCounters();
-      updateCounterUI(wrapper, currentValue, target);
+      updateCounterUI(wrapper, nextValue, target);
+      triggerCounterHaptic('soft');
+    };
+
+    const reset = () => {
+      if (readValue() === 0) {
+        triggerCounterHaptic('soft');
+        return;
+      }
+      state.counters[counterKey] = 0;
+      saveCounters();
+      updateCounterUI(wrapper, 0, target);
       triggerCounterHaptic('reset');
     };
 
@@ -8235,45 +8383,66 @@ function setupCounters(container, prayerId) {
     };
 
     bindTapInteraction(displayButton, increment);
+    bindTapInteraction(undoButton, undo);
     bindTapInteraction(resetButton, reset);
   });
 }
 
 function updateCounterUI(wrapper, value, target) {
   const display = wrapper.querySelector('.counter-display');
+  const displayValue = wrapper.querySelector('.counter-display__value');
+  const displayTarget = wrapper.querySelector('.counter-display__target');
   const progress = wrapper.querySelector('.counter-progress');
-  const resetButton = wrapper.querySelector('.counter-reset');
+  const barFill = wrapper.querySelector('.counter-bar__fill');
+  const resetButtons = wrapper.querySelectorAll('.counter-reset');
   const completions = wrapper.querySelector('.counter-completions');
+  const isComplete = target > 0 && value >= target;
 
-  if (display) {
+  if (displayValue) {
+    displayValue.textContent = formatNumber(value);
+  } else if (display) {
     display.textContent = value;
+  }
+
+  if (displayTarget) {
+    displayTarget.textContent = target > 0 ? `/ ${formatNumber(target)}` : '';
+    displayTarget.hidden = !(target > 0);
   }
 
   if (progress) {
     const formattedValue = formatNumber(value);
     const formattedTarget = formatNumber(target);
-    const text = target > 0 ? `${formattedValue} / ${formattedTarget}` : formattedValue;
-    progress.textContent = text;
+    progress.textContent = target > 0 ? `${formattedValue} / ${formattedTarget}` : formattedValue;
   }
 
-  wrapper.classList.toggle('counter-complete', target > 0 && value >= target);
+  if (barFill) {
+    const ratio = target > 0 ? Math.min(1, value / target) : 0;
+    barFill.style.transform = `scaleX(${ratio})`;
+  }
+
+  wrapper.classList.toggle('counter-complete', isComplete);
 
   if (display) {
-    display.disabled = target > 0 && value >= target;
+    display.disabled = isComplete;
+    const label = target > 0
+      ? `Sayacı artır: ${formatNumber(value)} / ${formatNumber(target)}${isComplete ? ', tamamlandı' : ''}`
+      : `Sayacı artır: ${formatNumber(value)}`;
+    display.setAttribute('aria-label', label);
   }
 
-  if (resetButton) {
-    resetButton.disabled = value === 0;
-  }
+  resetButtons.forEach((button) => {
+    button.disabled = value === 0;
+  });
 
   if (completions) {
     const counterId = wrapper.dataset.counterId;
     const completedCount = counterId && Number.isFinite(state.counterCompletions[counterId]) ? state.counterCompletions[counterId] : 0;
-    completions.hidden = !(target > 0);
-    if (target > 0) {
-      completions.textContent = `${formatNumber(completedCount)} kez tamamlandı`;
+    if (target > 0 && completedCount > 0) {
+      completions.textContent = `✓ ${formatNumber(completedCount)} kez tamamlandı`;
+      completions.hidden = false;
     } else {
       completions.textContent = '';
+      completions.hidden = false;
     }
   }
 }
@@ -9589,7 +9758,23 @@ function loadCounterStorage() {
         });
       }
 
-      return { version: COUNTER_STORAGE_VERSION, values, completions };
+      // Beş vakit tesbihatı günlük bir pratik: kayıtlı gün geçmişte kaldıysa
+      // vakit sayaçları sıfırdan başlar. Zikir, dua ve Üç Aylar sayaçları korunur.
+      const storedDate = typeof parsed.date === 'string' ? parsed.date : null;
+      const isStale = Boolean(storedDate) && storedDate !== getTodayKey();
+      if (isStale) {
+        Object.keys(values).forEach((key) => {
+          if (isDailyCounterKey(key)) {
+            delete values[key];
+          }
+        });
+      }
+      return {
+        version: COUNTER_STORAGE_VERSION,
+        values,
+        completions,
+        date: getTodayKey(),
+      };
     }
 
     // Legacy: plain object { [counterKey]: number }
@@ -9741,11 +9926,44 @@ function saveSharedDuaLastRoom(meta) {
 }
 
 function saveCounters() {
-  localStorage.setItem(COUNTER_STORAGE_KEY, JSON.stringify({
-    version: COUNTER_STORAGE_VERSION,
-    values: state.counters,
-    completions: state.counterCompletions,
-  }));
+  state.counterDate = getTodayKey();
+  try {
+    localStorage.setItem(COUNTER_STORAGE_KEY, JSON.stringify({
+      version: COUNTER_STORAGE_VERSION,
+      date: state.counterDate,
+      values: state.counters,
+      completions: state.counterCompletions,
+    }));
+  } catch (error) {
+    console.warn('Sayaçlar kaydedilemedi.', error);
+  }
+}
+
+/**
+ * Günlük sıfırlanan sayaçlar: beş vakit tesbihatının sayaçları
+ * (anahtarları "sabah-1", "ogle-3" gibi vakit adıyla başlar).
+ */
+function isDailyCounterKey(key) {
+  return typeof key === 'string' && TRACKED_PRAYERS.some((prayerId) => key.startsWith(`${prayerId}-`));
+}
+
+/**
+ * Uygulama açıkken gün değişirse (ör. arka planda bekleyen PWA) vakit
+ * sayaçlarını sıfırlar. Sıfırlama yapıldıysa true döner.
+ */
+function rolloverCountersIfNewDay() {
+  const today = getTodayKey();
+  if (!state.counterDate || state.counterDate === today) {
+    state.counterDate = state.counterDate || today;
+    return false;
+  }
+  Object.keys(state.counters).forEach((key) => {
+    if (isDailyCounterKey(key)) {
+      state.counters[key] = 0;
+    }
+  });
+  saveCounters();
+  return true;
 }
 
 function saveDuaState() {
@@ -9905,6 +10123,24 @@ function applyTheme(appRoot, selection) {
   tokens['install-background'] = modeConfig.installBackground || deriveAlphaColor(tokens['accent-color'], normalized.mode === 'dark' ? 0.18 : 0.12, tokens['install-background']);
   tokens['action-button-bg'] = modeConfig.actionButtonBg || deriveAlphaColor(tokens['accent-color'], normalized.mode === 'dark' ? 0.24 : 0.18, tokens['action-button-bg']);
   tokens['action-button-hover'] = modeConfig.actionButtonHover || deriveAlphaColor(tokens['accent-color'], normalized.mode === 'dark' ? 0.32 : 0.26, tokens['action-button-hover']);
+
+  // Gölgeleri temanın vurgu rengiyle uyumlu hale getir (eskiden tüm açık
+  // temalarda mavi tonlu sabit gölgeler kullanılıyordu).
+  if (normalized.mode !== 'dark') {
+    const accentForShadow = tokens['accent-color'];
+    if (!modeConfig.cardShadow) {
+      tokens['card-shadow'] = `0 10px 30px ${deriveAlphaColor(accentForShadow, 0.12, 'rgba(0, 0, 0, 0.08)')}`;
+    }
+    if (!modeConfig.cardShadowHover) {
+      tokens['card-shadow-hover'] = `0 16px 40px ${deriveAlphaColor(accentForShadow, 0.18, 'rgba(0, 0, 0, 0.12)')}`;
+    }
+    if (!modeConfig.counterShadow) {
+      tokens['counter-shadow'] = `0 14px 30px ${deriveAlphaColor(accentForShadow, 0.26, 'rgba(0, 0, 0, 0.16)')}`;
+    }
+    if (!modeConfig.tooltipShadow) {
+      tokens['tooltip-shadow'] = `0 18px 40px ${deriveAlphaColor(accentForShadow, 0.22, 'rgba(0, 0, 0, 0.18)')}`;
+    }
+  }
 
   if (!modeConfig.scrollTopBg) {
     if (isValidHex(tokens['accent-color'])) {
@@ -10365,6 +10601,14 @@ function attachHeroQuickLinks(appRoot) {
 
     link.addEventListener('click', () => {
       if (targetPrayer === state.currentPrayer) {
+        // Bölümün içindeyken (ör. bir dua ya da Cevşen babı açıkken) aynı
+        // bağlantıya dokunmak bölümün başına döndürsün. Ortak Dua'da açık
+        // odanın bağlantıları bozulmasın diye bu davranış uygulanmaz.
+        if (targetPrayer === 'ortakdua') {
+          return;
+        }
+        setActivePrayer(targetPrayer);
+        window.scrollTo({ top: 0, behavior: 'auto' });
         return;
       }
       setActivePrayer(targetPrayer);
