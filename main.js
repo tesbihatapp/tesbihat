@@ -116,7 +116,7 @@ const BASE_THEME_TOKENS = {
     'counter-shadow': '0 16px 30px rgba(31, 84, 255, 0.25)',
     'counter-shadow-complete': '0 22px 48px rgba(40, 177, 120, 0.35)',
     'counter-complete-bg': 'linear-gradient(145deg, #22c55e 0%, #16a34a 100%)',
-    'counter-complete-text': '#22c55e',
+    'counter-complete-text': '#15803d',
     'tooltip-bg': 'rgba(255, 255, 255, 0.98)',
     'tooltip-text': '#2b2b2b',
     'tooltip-border': 'rgba(85, 107, 47, 0.2)',
@@ -8139,27 +8139,52 @@ function setupCounters(container, prayerId) {
     const displayButton = document.createElement('button');
     displayButton.className = 'counter-display';
     displayButton.type = 'button';
-    displayButton.textContent = savedValue;
     displayButton.title = 'Sayacı artır';
+    const displayValue = document.createElement('span');
+    displayValue.className = 'counter-display__value';
+    displayValue.textContent = savedValue;
+    const displayTarget = document.createElement('span');
+    displayTarget.className = 'counter-display__target';
+    const displayInner = document.createElement('span');
+    displayInner.className = 'counter-display__inner';
+    displayInner.append(displayValue, displayTarget);
+    displayButton.append(displayInner);
 
     headerRow.append(displayButton);
 
-    const progress = document.createElement('div');
-    progress.className = 'counter-progress';
+    // İnce ilerleme çubuğu (görsel; değer düğmenin aria-label'ında okunur)
+    const bar = document.createElement('div');
+    bar.className = 'counter-bar';
+    bar.setAttribute('aria-hidden', 'true');
+    const barFill = document.createElement('span');
+    barFill.className = 'counter-bar__fill';
+    bar.append(barFill);
+    bar.hidden = !(target > 0);
+
+    const completion = document.createElement('div');
+    completion.className = 'counter-completions muted';
+
+    const undoButton = document.createElement('button');
+    undoButton.className = 'counter-reset counter-undo';
+    undoButton.type = 'button';
+    undoButton.textContent = '−1';
+    undoButton.title = 'Son sayımı geri al';
+    undoButton.setAttribute('aria-label', 'Son sayımı geri al');
 
     const resetButton = document.createElement('button');
     resetButton.className = 'counter-reset';
     resetButton.type = 'button';
     resetButton.textContent = 'Sıfırla';
 
+    const buttons = document.createElement('div');
+    buttons.className = 'counter-buttons';
+    buttons.append(undoButton, resetButton);
+
     const actions = document.createElement('div');
     actions.className = 'counter-actions';
-    actions.append(progress, resetButton);
+    actions.append(completion, buttons);
 
-    const completion = document.createElement('div');
-    completion.className = 'counter-completions muted';
-
-    wrapper.append(headerRow, actions, completion);
+    wrapper.append(headerRow, bar, actions);
 
     const parentBlock = node.parentElement;
     if (parentBlock && ['P', 'LI', 'DIV'].includes(parentBlock.tagName)) {
@@ -8172,37 +8197,61 @@ function setupCounters(container, prayerId) {
       node.replaceWith(wrapper);
     }
 
-    let currentValue = savedValue;
-    updateCounterUI(wrapper, currentValue, target);
+    updateCounterUI(wrapper, savedValue, target);
+
+    // Değer her seferinde state'ten okunur: "Tesbihatı tamamladım" ya da gün
+    // değişimi sayaçları dışarıdan sıfırladığında eski değerle devam edilmesin.
+    const readValue = () => (Number.isFinite(state.counters[counterKey]) ? state.counters[counterKey] : 0);
 
     const increment = () => {
+      const currentValue = readValue();
       if (target > 0 && currentValue >= target) {
         return;
       }
       const nextValue = currentValue + 1;
       const reachedTarget = target > 0 && currentValue < target && nextValue >= target;
 
-      currentValue = nextValue;
-      state.counters[counterKey] = currentValue;
+      state.counters[counterKey] = nextValue;
       if (reachedTarget) {
         state.counterCompletions[counterKey] = (state.counterCompletions[counterKey] || 0) + 1;
       }
       saveCounters();
-      updateCounterUI(wrapper, currentValue, target);
+      updateCounterUI(wrapper, nextValue, target);
+
+      if (reachedTarget) {
+        wrapper.classList.remove('counter-celebrate');
+        void wrapper.offsetWidth;
+        wrapper.classList.add('counter-celebrate');
+      }
 
       const hapticType = target > 0 && nextValue >= target ? 'complete' : 'increment';
       triggerCounterHaptic(hapticType);
     };
 
-    const reset = () => {
+    const undo = () => {
+      const currentValue = readValue();
       if (currentValue === 0) {
         triggerCounterHaptic('soft');
         return;
       }
-      currentValue = 0;
-      state.counters[counterKey] = currentValue;
+      if (target > 0 && currentValue === target && state.counterCompletions[counterKey] > 0) {
+        state.counterCompletions[counterKey] -= 1;
+      }
+      const nextValue = currentValue - 1;
+      state.counters[counterKey] = nextValue;
       saveCounters();
-      updateCounterUI(wrapper, currentValue, target);
+      updateCounterUI(wrapper, nextValue, target);
+      triggerCounterHaptic('soft');
+    };
+
+    const reset = () => {
+      if (readValue() === 0) {
+        triggerCounterHaptic('soft');
+        return;
+      }
+      state.counters[counterKey] = 0;
+      saveCounters();
+      updateCounterUI(wrapper, 0, target);
       triggerCounterHaptic('reset');
     };
 
@@ -8267,45 +8316,66 @@ function setupCounters(container, prayerId) {
     };
 
     bindTapInteraction(displayButton, increment);
+    bindTapInteraction(undoButton, undo);
     bindTapInteraction(resetButton, reset);
   });
 }
 
 function updateCounterUI(wrapper, value, target) {
   const display = wrapper.querySelector('.counter-display');
+  const displayValue = wrapper.querySelector('.counter-display__value');
+  const displayTarget = wrapper.querySelector('.counter-display__target');
   const progress = wrapper.querySelector('.counter-progress');
-  const resetButton = wrapper.querySelector('.counter-reset');
+  const barFill = wrapper.querySelector('.counter-bar__fill');
+  const resetButtons = wrapper.querySelectorAll('.counter-reset');
   const completions = wrapper.querySelector('.counter-completions');
+  const isComplete = target > 0 && value >= target;
 
-  if (display) {
+  if (displayValue) {
+    displayValue.textContent = formatNumber(value);
+  } else if (display) {
     display.textContent = value;
+  }
+
+  if (displayTarget) {
+    displayTarget.textContent = target > 0 ? `/ ${formatNumber(target)}` : '';
+    displayTarget.hidden = !(target > 0);
   }
 
   if (progress) {
     const formattedValue = formatNumber(value);
     const formattedTarget = formatNumber(target);
-    const text = target > 0 ? `${formattedValue} / ${formattedTarget}` : formattedValue;
-    progress.textContent = text;
+    progress.textContent = target > 0 ? `${formattedValue} / ${formattedTarget}` : formattedValue;
   }
 
-  wrapper.classList.toggle('counter-complete', target > 0 && value >= target);
+  if (barFill) {
+    const ratio = target > 0 ? Math.min(1, value / target) : 0;
+    barFill.style.transform = `scaleX(${ratio})`;
+  }
+
+  wrapper.classList.toggle('counter-complete', isComplete);
 
   if (display) {
-    display.disabled = target > 0 && value >= target;
+    display.disabled = isComplete;
+    const label = target > 0
+      ? `Sayacı artır: ${formatNumber(value)} / ${formatNumber(target)}${isComplete ? ', tamamlandı' : ''}`
+      : `Sayacı artır: ${formatNumber(value)}`;
+    display.setAttribute('aria-label', label);
   }
 
-  if (resetButton) {
-    resetButton.disabled = value === 0;
-  }
+  resetButtons.forEach((button) => {
+    button.disabled = value === 0;
+  });
 
   if (completions) {
     const counterId = wrapper.dataset.counterId;
     const completedCount = counterId && Number.isFinite(state.counterCompletions[counterId]) ? state.counterCompletions[counterId] : 0;
-    completions.hidden = !(target > 0);
-    if (target > 0) {
-      completions.textContent = `${formatNumber(completedCount)} kez tamamlandı`;
+    if (target > 0 && completedCount > 0) {
+      completions.textContent = `✓ ${formatNumber(completedCount)} kez tamamlandı`;
+      completions.hidden = false;
     } else {
       completions.textContent = '';
+      completions.hidden = false;
     }
   }
 }
@@ -9968,6 +10038,24 @@ function applyTheme(appRoot, selection) {
   tokens['install-background'] = modeConfig.installBackground || deriveAlphaColor(tokens['accent-color'], normalized.mode === 'dark' ? 0.18 : 0.12, tokens['install-background']);
   tokens['action-button-bg'] = modeConfig.actionButtonBg || deriveAlphaColor(tokens['accent-color'], normalized.mode === 'dark' ? 0.24 : 0.18, tokens['action-button-bg']);
   tokens['action-button-hover'] = modeConfig.actionButtonHover || deriveAlphaColor(tokens['accent-color'], normalized.mode === 'dark' ? 0.32 : 0.26, tokens['action-button-hover']);
+
+  // Gölgeleri temanın vurgu rengiyle uyumlu hale getir (eskiden tüm açık
+  // temalarda mavi tonlu sabit gölgeler kullanılıyordu).
+  if (normalized.mode !== 'dark') {
+    const accentForShadow = tokens['accent-color'];
+    if (!modeConfig.cardShadow) {
+      tokens['card-shadow'] = `0 10px 30px ${deriveAlphaColor(accentForShadow, 0.12, 'rgba(0, 0, 0, 0.08)')}`;
+    }
+    if (!modeConfig.cardShadowHover) {
+      tokens['card-shadow-hover'] = `0 16px 40px ${deriveAlphaColor(accentForShadow, 0.18, 'rgba(0, 0, 0, 0.12)')}`;
+    }
+    if (!modeConfig.counterShadow) {
+      tokens['counter-shadow'] = `0 14px 30px ${deriveAlphaColor(accentForShadow, 0.26, 'rgba(0, 0, 0, 0.16)')}`;
+    }
+    if (!modeConfig.tooltipShadow) {
+      tokens['tooltip-shadow'] = `0 18px 40px ${deriveAlphaColor(accentForShadow, 0.22, 'rgba(0, 0, 0, 0.18)')}`;
+    }
+  }
 
   if (!modeConfig.scrollTopBg) {
     if (isValidHex(tokens['accent-color'])) {

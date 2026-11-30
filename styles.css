@@ -15,12 +15,12 @@
   --border-color: rgba(85, 107, 47, 0.18);
   --shadow-soft: 0 10px 35px rgba(71, 88, 39, 0.12);
   --shadow-soft-hover: 0 18px 45px rgba(71, 88, 39, 0.18);
-  --card-shadow: 0 10px 32px rgba(24, 50, 115, 0.14);
-  --card-shadow-hover: 0 18px 45px rgba(24, 50, 115, 0.18);
-  --counter-shadow: 0 16px 30px rgba(31, 84, 255, 0.25);
+  --card-shadow: 0 10px 30px rgba(85, 107, 47, 0.12);
+  --card-shadow-hover: 0 16px 40px rgba(85, 107, 47, 0.18);
+  --counter-shadow: 0 14px 30px rgba(85, 107, 47, 0.26);
   --counter-shadow-complete: 0 22px 48px rgba(40, 177, 120, 0.35);
   --counter-complete-bg: linear-gradient(145deg, #22c55e 0%, #16a34a 100%);
-  --counter-complete-text: #22c55e;
+  --counter-complete-text: #15803d;
   --tooltip-bg: rgba(255, 255, 255, 0.98);
   --tooltip-text: #2b2b2b;
   --tooltip-border: rgba(85, 107, 47, 0.2);
@@ -971,8 +971,101 @@ body .language-toggle__option.is-active {
   touch-action: manipulation;
 }
 
-.counter-display:hover {
+.counter-display {
+  padding: 0 1rem;
+}
+
+.counter-display__inner {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.counter-display__value {
+  font-size: 2.4rem;
+  font-weight: 700;
+}
+
+.counter-display__target {
+  font-size: 1.1rem;
+  font-weight: 600;
+  opacity: 0.72;
+}
+
+.counter-display:disabled {
+  cursor: default;
+}
+
+.counter-display:hover:not(:disabled) {
   transform: translateY(-1px);
+}
+
+.counter-display:focus-visible,
+.counter-reset:focus-visible {
+  outline: 3px solid var(--accent-color);
+  outline-offset: 3px;
+}
+
+.counter-bar {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent-soft-bg);
+  overflow: hidden;
+}
+
+.counter-bar__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent-color);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.25s ease, background var(--transition-fast);
+}
+
+.counter-complete .counter-bar__fill {
+  background: var(--counter-complete-text);
+}
+
+.counter-buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.counter-reset {
+  min-height: 40px;
+}
+
+.counter-undo {
+  min-width: 48px;
+  font-variant-numeric: tabular-nums;
+}
+
+.counter-reset:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.counter-reset:disabled:hover {
+  transform: none;
+  background: var(--counter-reset-bg);
+}
+
+.counter-complete .counter-completions {
+  color: var(--counter-complete-text);
+  font-weight: 600;
+}
+
+.counter-celebrate .counter-display {
+  animation: counter-celebrate 0.55s ease-out;
+}
+
+@keyframes counter-celebrate {
+  0% { transform: scale(0.97); }
+  55% { transform: scale(1.02); }
+  100% { transform: scale(1); }
 }
 
 .counter-display:active {
@@ -3479,9 +3572,7 @@ body.cevsen-settings-open {
   }
 
   .counter-display {
-    width: 180px;
-    height: 180px;
-    font-size: 3rem;
+    min-height: 96px;
   }
 
   .completion-card__body {
