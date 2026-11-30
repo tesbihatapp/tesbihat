@@ -1264,7 +1264,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.visibilityState !== 'visible') {
       return;
     }
-    if (rolloverCountersIfNewDay() && state.currentPrayer && state.currentPrayer !== 'ortakdua') {
+    if (rolloverCountersIfNewDay() && TRACKED_PRAYER_SET.has(state.currentPrayer)) {
       setActivePrayer(state.currentPrayer);
     }
   });
@@ -9691,12 +9691,20 @@ function loadCounterStorage() {
         });
       }
 
-      // Sayaçlar günlük bir pratik: kayıtlı gün geçmişte kaldıysa sıfırdan başla.
+      // Beş vakit tesbihatı günlük bir pratik: kayıtlı gün geçmişte kaldıysa
+      // vakit sayaçları sıfırdan başlar. Zikir, dua ve Üç Aylar sayaçları korunur.
       const storedDate = typeof parsed.date === 'string' ? parsed.date : null;
       const isStale = Boolean(storedDate) && storedDate !== getTodayKey();
+      if (isStale) {
+        Object.keys(values).forEach((key) => {
+          if (isDailyCounterKey(key)) {
+            delete values[key];
+          }
+        });
+      }
       return {
         version: COUNTER_STORAGE_VERSION,
-        values: isStale ? {} : values,
+        values,
         completions,
         date: getTodayKey(),
       };
@@ -9865,8 +9873,16 @@ function saveCounters() {
 }
 
 /**
- * Uygulama açıkken gün değişirse (ör. arka planda bekleyen PWA) günlük
- * sayaç değerlerini sıfırlar. Sıfırlama yapıldıysa true döner.
+ * Günlük sıfırlanan sayaçlar: beş vakit tesbihatının sayaçları
+ * (anahtarları "sabah-1", "ogle-3" gibi vakit adıyla başlar).
+ */
+function isDailyCounterKey(key) {
+  return typeof key === 'string' && TRACKED_PRAYERS.some((prayerId) => key.startsWith(`${prayerId}-`));
+}
+
+/**
+ * Uygulama açıkken gün değişirse (ör. arka planda bekleyen PWA) vakit
+ * sayaçlarını sıfırlar. Sıfırlama yapıldıysa true döner.
  */
 function rolloverCountersIfNewDay() {
   const today = getTodayKey();
@@ -9875,7 +9891,9 @@ function rolloverCountersIfNewDay() {
     return false;
   }
   Object.keys(state.counters).forEach((key) => {
-    state.counters[key] = 0;
+    if (isDailyCounterKey(key)) {
+      state.counters[key] = 0;
+    }
   });
   saveCounters();
   return true;

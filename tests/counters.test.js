@@ -18,7 +18,7 @@ describe('daily counter reset', () => {
     cleanup();
   });
 
-  it('starts a new day with empty counters but keeps completion totals', () => {
+  it('starts a new day with empty prayer counters but keeps completion totals', () => {
     const { window, cleanup } = createTestApp({
       storage: {
         'tesbihat:counters': { version: 2, date: dateKey(-1), values: { 'sabah-1': 33 }, completions: { 'sabah-1': 4 } },
@@ -26,6 +26,24 @@ describe('daily counter reset', () => {
     });
     expect(window.__TEST_STATE__.counters['sabah-1']).toBeUndefined();
     expect(window.__TEST_STATE__.counterCompletions['sabah-1']).toBe(4);
+    cleanup();
+  });
+
+  it('keeps dhikr, prayer collection and Three Months counters across days', () => {
+    const values = {
+      'zikir-core-y-lat-f-1': 80,
+      'dualar-gunluk-zikirler-2': 40,
+      'ucaylar-recep-tesbihler-1': 60,
+      'yatsi-4': 10,
+    };
+    const { window, cleanup } = createTestApp({
+      storage: { 'tesbihat:counters': { version: 2, date: dateKey(-2), values, completions: {} } },
+    });
+    const { counters } = window.__TEST_STATE__;
+    expect(counters['zikir-core-y-lat-f-1']).toBe(80);
+    expect(counters['dualar-gunluk-zikirler-2']).toBe(40);
+    expect(counters['ucaylar-recep-tesbihler-1']).toBe(60);
+    expect(counters['yatsi-4']).toBeUndefined();
     cleanup();
   });
 
@@ -42,7 +60,7 @@ describe('daily counter reset', () => {
   it('rolls over while the app stays open', () => {
     const { window, cleanup } = createTestApp({
       storage: {
-        'tesbihat:counters': { version: 2, date: dateKey(0), values: { 'aksam-1': 5 }, completions: {} },
+        'tesbihat:counters': { version: 2, date: dateKey(0), values: { 'aksam-1': 5, 'zikir-x-1': 9 }, completions: {} },
       },
     });
     const state = window.__TEST_STATE__;
@@ -50,6 +68,7 @@ describe('daily counter reset', () => {
     state.counterDate = dateKey(-1);
     expect(window.rolloverCountersIfNewDay()).toBe(true);
     expect(state.counters['aksam-1']).toBe(0);
+    expect(state.counters['zikir-x-1']).toBe(9);
     const saved = JSON.parse(window.localStorage.getItem('tesbihat:counters'));
     expect(saved.date).toBe(dateKey(0));
     cleanup();
