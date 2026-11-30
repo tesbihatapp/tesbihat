@@ -72,14 +72,23 @@ const UCAYLAR_MONTHS = {
 const UCAYLAR_RAMAZAN_DEFAULT_FIELD_IDS = ['mukabele', 'teravih', 'itikaf'];
 const UCAYLAR_DEFAULTS_VERSION = 5;
 
-// Üç Aylar (Hijri) tarih aralıkları.
+// Üç Aylar (Hijri) tarih aralıkları — Diyanet dini günler takvimine göre.
+// Her yıl yeni sezon (Recep başlangıç yılı anahtarıyla) eklenmelidir.
 // Not: Bu aralıklar Gregoryen (YYYY-MM-DD) olarak tutulur ve aylar yıl sınırını aşabilir.
 // Karşılaştırmalarda timezone kaynaklı gün kaymasını önlemek için Date.UTC kullanıyoruz.
 const UCAYLAR_DATE_RANGES = {
+  // Hicri 1447
   2025: {
     recep: { start: '2025-12-21', end: '2026-01-19' },
     saban: { start: '2026-01-20', end: '2026-02-18' },
     ramazan: { start: '2026-02-19', end: '2026-03-19' },
+  },
+  // Hicri 1448: Üç Aylar 10 Aralık 2026, Şaban 9 Ocak 2027, Ramazan 8 Şubat 2027,
+  // Ramazan Bayramı 9 Mart 2027.
+  2026: {
+    recep: { start: '2026-12-10', end: '2027-01-08' },
+    saban: { start: '2027-01-09', end: '2027-02-07' },
+    ramazan: { start: '2027-02-08', end: '2027-03-08' },
   },
 };
 
@@ -1540,7 +1549,7 @@ function buildUcAylarSummaryCard() {
     label.textContent = `${labelText}:`;
 
     const value = document.createElement('span');
-    value.textContent = range ? `${range.start} → ${range.end}` : 'tanımsız';
+    value.textContent = range ? `${formatDateForDisplay(range.start)} – ${formatDateForDisplay(range.end)}` : 'tanımsız';
 
     row.append(label, document.createTextNode(' '), value);
     return row;
@@ -2001,7 +2010,7 @@ function renderUcAylarTrackerPanel(panel, monthKey) {
       return;
     }
     if (activeRange) {
-      rangeInfoEl.textContent = `Geçerli aralık: ${activeRange.start} → ${activeRange.end}`;
+      rangeInfoEl.textContent = `Geçerli aralık: ${formatDateForDisplay(activeRange.start)} – ${formatDateForDisplay(activeRange.end)}`;
       return;
     }
     const knownRanges = listUcAylarRangesForMonth(monthKey);
@@ -7246,10 +7255,68 @@ function getUcAylarRangeForStartYear(monthKey, year) {
   return matching.sort((a, b) => a.startUtcMs - b.startUtcMs)[0];
 }
 
+/**
+ * Referans güne göre gösterilecek Üç Aylar sezonunu seçer:
+ * 1) Gün bir sezonun içindeyse (Recep başı → Ramazan sonu) o sezon,
+ * 2) değilse en yakın gelecek sezon,
+ * 3) o da yoksa en son biten sezon.
+ * Böylece ayların hepsi aynı sezondan seçilir; içinde bulunulan sezon,
+ * ileride eklenecek bir sonraki sezonun gerisinde kalmaz.
+ */
+function selectUcAylarSeasonYear(referenceDateKey) {
+  const seasons = UCAYLAR_DATE_RANGES && typeof UCAYLAR_DATE_RANGES === 'object' ? UCAYLAR_DATE_RANGES : {};
+  const spans = Object.entries(seasons)
+    .map(([seasonYearRaw, season]) => {
+      if (!season || typeof season !== 'object') {
+        return null;
+      }
+      const ranges = Object.keys(UCAYLAR_MONTHS)
+        .map((monthKey) => normalizeUcAylarRange(season[monthKey]))
+        .filter(Boolean);
+      if (!ranges.length) {
+        return null;
+      }
+      return {
+        seasonYear: seasonYearRaw,
+        startUtcMs: Math.min(...ranges.map((range) => range.startUtcMs)),
+        endUtcMs: Math.max(...ranges.map((range) => range.endUtcMs)),
+      };
+    })
+    .filter(Boolean);
+  if (!spans.length) {
+    return null;
+  }
+
+  const referenceUtcMs = dateKeyToUtcMs(isValidDateKey(referenceDateKey) ? referenceDateKey : getTodayKey());
+  if (!Number.isFinite(referenceUtcMs)) {
+    return spans[0].seasonYear;
+  }
+
+  const current = spans.find((span) => referenceUtcMs >= span.startUtcMs && referenceUtcMs <= span.endUtcMs);
+  if (current) {
+    return current.seasonYear;
+  }
+  const upcoming = spans
+    .filter((span) => span.startUtcMs > referenceUtcMs)
+    .sort((a, b) => a.startUtcMs - b.startUtcMs);
+  if (upcoming.length) {
+    return upcoming[0].seasonYear;
+  }
+  return spans.slice().sort((a, b) => b.endUtcMs - a.endUtcMs)[0].seasonYear;
+}
+
 function selectClosestUcAylarRange(monthKey, referenceDateKey) {
   const ranges = listUcAylarRangesForMonth(monthKey);
   if (!ranges.length) {
     return null;
+  }
+
+  const seasonYear = selectUcAylarSeasonYear(referenceDateKey);
+  if (seasonYear !== null) {
+    const seasonRange = normalizeUcAylarRange(UCAYLAR_DATE_RANGES[seasonYear] && UCAYLAR_DATE_RANGES[seasonYear][monthKey]);
+    if (seasonRange) {
+      return { ...seasonRange, seasonYear: Number.parseInt(seasonYear, 10) || null };
+    }
   }
 
   const referenceUtcMs = dateKeyToUtcMs(isValidDateKey(referenceDateKey) ? referenceDateKey : getTodayKey());

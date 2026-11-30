@@ -78,6 +78,18 @@ Markdown dosyalarında `(counter:33)` yazan bir satır, o noktaya 33 hedefli bir
 - Service worker dosyaları önce önbellekten verir ve arka planda günceller; böylece uygulama zayıf bağlantıda da anında açılır ve kullanıcılar değişiklikleri bir sonraki açılışta görür.
 - Önemli bir sürümde `service-worker.js` içindeki `CACHE_VERSION` değerini artırın. Yeni service worker bütün dosyaları baştan indirir, eski önbelleği siler ve uygulamada "Yeni sürüm hazır" bildirimi gösterir.
 
+## Her yıl yapılacaklar
+
+Üç Aylar çetelesi, Recep, Şaban ve Ramazan'ın başlangıç ve bitiş günlerini `main.js` içindeki `UCAYLAR_DATE_RANGES` listesinden alır. Diyanet yeni yılın dini günler takvimini yayımlayınca, Recep'in başladığı yılı anahtar yaparak yeni sezonu ekleyin:
+
+```js
+2027: {
+  recep: { start: 'YYYY-MM-DD', end: 'YYYY-MM-DD' },
+  saban: { start: 'YYYY-MM-DD', end: 'YYYY-MM-DD' },
+  ramazan: { start: 'YYYY-MM-DD', end: 'YYYY-MM-DD' },
+},
+```
+
 ## Ortak Dua (Firebase) kurulumu
 
 Ortak Hatim ve Ortak Cevşen odaları Firebase (Firestore ve anonim giriş) kullanır. Kendi kopyanızda bu özelliği çalıştırmak için:
