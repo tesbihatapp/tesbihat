@@ -124,7 +124,7 @@ const BASE_THEME_TOKENS = {
     'card-shadow-hover': '0 18px 45px rgba(24, 50, 115, 0.18)',
     'counter-shadow': '0 16px 30px rgba(31, 84, 255, 0.25)',
     'counter-shadow-complete': '0 22px 48px rgba(40, 177, 120, 0.35)',
-    'counter-complete-bg': 'linear-gradient(145deg, #22c55e 0%, #16a34a 100%)',
+    'counter-complete-bg': 'linear-gradient(145deg, #16a34a 0%, #15803d 100%)',
     'counter-complete-text': '#15803d',
     'tooltip-bg': 'rgba(255, 255, 255, 0.98)',
     'tooltip-text': '#2b2b2b',
@@ -526,6 +526,84 @@ function hexToRgb(hex) {
 function rgbToHex(r, g, b) {
   const toHex = (component) => Math.max(0, Math.min(255, Math.round(component))).toString(16).padStart(2, '0');
   return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+// WCAG 2.1: normal metin için en az 4.5:1 kontrast.
+const MIN_TEXT_CONTRAST = 4.5;
+
+function relativeLuminance(hex) {
+  const rgb = hexToRgb(hex);
+  if (!rgb) {
+    return null;
+  }
+  const [r, g, b] = [rgb.r, rgb.g, rgb.b].map((component) => {
+    const channel = component / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(colorA, colorB) {
+  const a = relativeLuminance(colorA);
+  const b = relativeLuminance(colorB);
+  if (a === null || b === null) {
+    return 21;
+  }
+  const lighter = Math.max(a, b);
+  const darker = Math.min(a, b);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/**
+ * Rengi, verilen tüm zeminlerde okunur olana kadar adım adım koyulaştırır
+ * (koyu temada açar). Tonu korur; zaten okunur renklere dokunmaz.
+ */
+function adjustForContrast(color, isReadable, towards) {
+  if (!isValidHex(color)) {
+    return color;
+  }
+  for (let step = 0; step <= 45; step += 1) {
+    const candidate = step === 0 ? color : mixColors(color, towards, step * 0.02);
+    if (isReadable(candidate)) {
+      return candidate;
+    }
+  }
+  return mixColors(color, towards, 0.9);
+}
+
+/**
+ * Vurgu rengi hem metin rengi (başlıklar, talimatlar, ikincil düğmeler) hem de
+ * dolgu rengi (düğmeler, sayaçlar) olarak kullanılıyor. Pastel açık temalarda
+ * bu renkler beyaz zeminde okunmuyordu; burada her temanın vurgusu, kendi
+ * zeminlerinde 4.5:1 kontrastı sağlayacak kadar koyulaştırılır.
+ */
+function makeAccentReadable(tokens, mode) {
+  const accent = tokens['accent-color'];
+  const isDark = mode === 'dark';
+  const elevated = isValidHex(tokens['surface-elevated']) ? tokens['surface-elevated'] : (isDark ? '#000000' : '#ffffff');
+  const surfaces = [tokens['surface-elevated'], tokens['surface-muted'], tokens['surface-color']].filter(isValidHex);
+  const contrastText = isValidHex(tokens['accent-contrast']) ? tokens['accent-contrast'] : null;
+  const softAlpha = isDark ? 0.2 : 0.18;
+  return adjustForContrast(accent, (candidate) => {
+    const softBackground = mixColors(elevated, candidate, softAlpha);
+    const backgrounds = [...surfaces, softBackground];
+    if (contrastText) {
+      backgrounds.push(contrastText);
+    }
+    return backgrounds.every((background) => contrastRatio(candidate, background) >= MIN_TEXT_CONTRAST);
+  }, isDark ? '#ffffff' : '#000000');
+}
+
+/** Üst bölümdeki beyaz yazıların okunması için gradyan renklerini koyulaştırır. */
+function makeHeroReadable(gradient) {
+  if (typeof gradient !== 'string') {
+    return gradient;
+  }
+  return gradient.replace(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g, (hex) => adjustForContrast(
+    hex,
+    (candidate) => contrastRatio('#ffffff', candidate) >= MIN_TEXT_CONTRAST,
+    '#000000',
+  ));
 }
 
 function mixColors(colorA, colorB, ratio = 0.5) {
@@ -1338,6 +1416,7 @@ async function loadPrayerContent(prayerId) {
     return;
   }
 
+  closeCounterFocus({ restoreFocus: false });
   const config = PRAYER_CONFIG[prayerId];
   if (!config || !config.cevsen) {
     closeCevsenSettings({ immediate: true });
@@ -8200,13 +8279,16 @@ function setupCounters(container, prayerId) {
     wrapper.dataset.counterId = counterKey;
     wrapper.dataset.counterTarget = Number.isFinite(target) ? String(target) : '';
 
-    const headerRow = document.createElement('div');
-    headerRow.className = 'counter-header';
+    const stage = document.createElement('div');
+    stage.className = 'counter-stage';
 
     const displayButton = document.createElement('button');
     displayButton.className = 'counter-display';
     displayButton.type = 'button';
     displayButton.title = 'Sayacı artır';
+    if (target > 0) {
+      displayButton.append(createCounterRing('counter-ring'));
+    }
     const displayValue = document.createElement('span');
     displayValue.className = 'counter-display__value';
     displayValue.textContent = savedValue;
@@ -8216,17 +8298,7 @@ function setupCounters(container, prayerId) {
     displayInner.className = 'counter-display__inner';
     displayInner.append(displayValue, displayTarget);
     displayButton.append(displayInner);
-
-    headerRow.append(displayButton);
-
-    // İnce ilerleme çubuğu (görsel; değer düğmenin aria-label'ında okunur)
-    const bar = document.createElement('div');
-    bar.className = 'counter-bar';
-    bar.setAttribute('aria-hidden', 'true');
-    const barFill = document.createElement('span');
-    barFill.className = 'counter-bar__fill';
-    bar.append(barFill);
-    bar.hidden = !(target > 0);
+    stage.append(displayButton);
 
     const completion = document.createElement('div');
     completion.className = 'counter-completions muted';
@@ -8243,15 +8315,30 @@ function setupCounters(container, prayerId) {
     resetButton.type = 'button';
     resetButton.textContent = 'Sıfırla';
 
+    // Tam ekran sayım: ekranın her yerine dokunarak saymak için
+    const focusButton = document.createElement('button');
+    focusButton.className = 'counter-tool counter-focus-open';
+    focusButton.type = 'button';
+    focusButton.title = 'Sayacı tam ekranda aç';
+    focusButton.setAttribute('aria-label', 'Sayacı tam ekranda aç');
+    focusButton.innerHTML = '<span aria-hidden="true">⤢</span><span>Büyüt</span>';
+
     const buttons = document.createElement('div');
     buttons.className = 'counter-buttons';
-    buttons.append(undoButton, resetButton);
+    buttons.append(undoButton, resetButton, focusButton);
 
     const actions = document.createElement('div');
     actions.className = 'counter-actions';
     actions.append(completion, buttons);
 
-    wrapper.append(headerRow, bar, actions);
+    // Hedefe ulaşınca okumaya kaldığı yerden devam etmek için
+    const nextButton = document.createElement('button');
+    nextButton.type = 'button';
+    nextButton.className = 'counter-next';
+    nextButton.textContent = 'Devam et ↓';
+    nextButton.hidden = true;
+
+    wrapper.append(stage, actions, nextButton);
 
     const parentBlock = node.parentElement;
     if (parentBlock && ['P', 'LI', 'DIV'].includes(parentBlock.tagName)) {
@@ -8385,6 +8472,20 @@ function setupCounters(container, prayerId) {
     bindTapInteraction(displayButton, increment);
     bindTapInteraction(undoButton, undo);
     bindTapInteraction(resetButton, reset);
+
+    focusButton.addEventListener('click', () => {
+      openCounterFocus({
+        wrapper,
+        target,
+        readValue,
+        increment,
+        undo,
+        reset,
+        label: findCounterLabel(wrapper),
+        returnFocus: focusButton,
+      });
+    });
+    nextButton.addEventListener('click', () => scrollPastCounter(wrapper));
   });
 }
 
@@ -8415,9 +8516,17 @@ function updateCounterUI(wrapper, value, target) {
     progress.textContent = target > 0 ? `${formattedValue} / ${formattedTarget}` : formattedValue;
   }
 
+  const ratio = target > 0 ? Math.min(1, value / target) : 0;
   if (barFill) {
-    const ratio = target > 0 ? Math.min(1, value / target) : 0;
     barFill.style.transform = `scaleX(${ratio})`;
+  }
+  const ringBar = wrapper.querySelector('.counter-ring__bar');
+  if (ringBar) {
+    setRingProgress(ringBar, ratio);
+  }
+  const nextButton = wrapper.querySelector('.counter-next');
+  if (nextButton) {
+    nextButton.hidden = !(target > 0 && value >= target && findContentAfter(wrapper));
   }
 
   wrapper.classList.toggle('counter-complete', isComplete);
@@ -8444,6 +8553,235 @@ function updateCounterUI(wrapper, value, target) {
       completions.textContent = '';
       completions.hidden = false;
     }
+  }
+
+  if (state.counterFocus && state.counterFocus.wrapper === wrapper) {
+    state.counterFocus.update(value);
+  }
+}
+
+const COUNTER_RING_RADIUS = 54;
+const COUNTER_RING_CIRCUMFERENCE = 2 * Math.PI * COUNTER_RING_RADIUS;
+
+function createCounterRing(className) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', className);
+  svg.setAttribute('viewBox', '0 0 120 120');
+  svg.setAttribute('aria-hidden', 'true');
+  ['track', 'bar'].forEach((part) => {
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('class', `${className}__${part}`);
+    circle.setAttribute('cx', '60');
+    circle.setAttribute('cy', '60');
+    circle.setAttribute('r', String(COUNTER_RING_RADIUS));
+    svg.append(circle);
+  });
+  return svg;
+}
+
+function setRingProgress(circle, ratio) {
+  circle.style.strokeDasharray = `${COUNTER_RING_CIRCUMFERENCE}`;
+  circle.style.strokeDashoffset = `${COUNTER_RING_CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, ratio)))}`;
+}
+
+/** Sayaçtan sonra okunacak ilk içerik (bölümlü sayfalarda üst kapsayıcıya da bakar). */
+function findContentAfter(wrapper) {
+  let node = wrapper;
+  const stop = document.getElementById('content');
+  while (node && node !== stop) {
+    let next = node.nextElementSibling;
+    while (next && !next.textContent.trim() && !next.querySelector('img')) {
+      next = next.nextElementSibling;
+    }
+    if (next) {
+      return next;
+    }
+    node = node.parentElement;
+  }
+  return null;
+}
+
+function scrollPastCounter(wrapper) {
+  const next = findContentAfter(wrapper);
+  if (!next || typeof next.scrollIntoView !== 'function') {
+    return;
+  }
+  const reduceMotion = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  next.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+}
+
+/** Tam ekran sayımda gösterilecek zikir metni: sayaçtan önceki ilk metin bloğu. */
+function findCounterLabel(wrapper) {
+  let node = wrapper.previousElementSibling;
+  for (let steps = 0; node && steps < 6; steps += 1) {
+    if (node.classList.contains('counter-card')) {
+      break;
+    }
+    const isTranslation = node.classList.contains('translation-block') || node.hasAttribute('data-translation-block');
+    const text = node.textContent ? node.textContent.replace(/\s+/g, ' ').trim() : '';
+    if (!isTranslation && text) {
+      return text.length > 180 ? `${text.slice(0, 177)}…` : text;
+    }
+    node = node.previousElementSibling;
+  }
+  return '';
+}
+
+function closeCounterFocus({ restoreFocus = true } = {}) {
+  const focus = state.counterFocus;
+  if (!focus) {
+    return;
+  }
+  state.counterFocus = null;
+  clearTimeout(focus.autoCloseTimer);
+  document.removeEventListener('keydown', focus.onKeydown);
+  document.body.classList.remove('counter-focus-open-body');
+  focus.overlay.remove();
+  if (restoreFocus && focus.returnFocus && focus.returnFocus.isConnected) {
+    try {
+      focus.returnFocus.focus({ preventScroll: true });
+    } catch (error) {
+      /* eski tarayıcılar */
+    }
+  }
+}
+
+function openCounterFocus({ wrapper, target, readValue, increment, undo, reset, label, returnFocus }) {
+  closeCounterFocus({ restoreFocus: false });
+
+  const overlay = document.createElement('div');
+  overlay.className = 'counter-focus';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.setAttribute('aria-label', 'Tam ekran sayaç');
+
+  const top = document.createElement('div');
+  top.className = 'counter-focus__top';
+  const labelEl = document.createElement('p');
+  labelEl.className = 'counter-focus__label';
+  labelEl.setAttribute('dir', 'auto');
+  labelEl.textContent = label || 'Zikir';
+  const closeButton = document.createElement('button');
+  closeButton.type = 'button';
+  closeButton.className = 'counter-focus__close';
+  closeButton.setAttribute('aria-label', 'Tam ekranı kapat');
+  closeButton.textContent = '✕';
+  top.append(labelEl, closeButton);
+
+  const pad = document.createElement('button');
+  pad.type = 'button';
+  pad.className = 'counter-focus__pad';
+  if (target > 0) {
+    pad.append(createCounterRing('counter-focus__ring'));
+  }
+  const center = document.createElement('span');
+  center.className = 'counter-focus__center';
+  const valueEl = document.createElement('span');
+  valueEl.className = 'counter-focus__value';
+  const targetEl = document.createElement('span');
+  targetEl.className = 'counter-focus__target';
+  center.append(valueEl, targetEl);
+  pad.append(center);
+
+  const status = document.createElement('p');
+  status.className = 'counter-focus__status';
+  status.setAttribute('aria-live', 'polite');
+
+  const actions = document.createElement('div');
+  actions.className = 'counter-focus__actions';
+  const undoButton = document.createElement('button');
+  undoButton.type = 'button';
+  undoButton.className = 'counter-reset';
+  undoButton.textContent = '−1';
+  undoButton.setAttribute('aria-label', 'Son sayımı geri al');
+  const resetButton = document.createElement('button');
+  resetButton.type = 'button';
+  resetButton.className = 'counter-reset';
+  resetButton.textContent = 'Sıfırla';
+  actions.append(undoButton, resetButton);
+
+  const hint = document.createElement('p');
+  hint.className = 'counter-focus__hint';
+  hint.textContent = 'Ekranın herhangi bir yerine dokunarak sayabilirsiniz.';
+
+  overlay.append(top, pad, status, actions, hint);
+
+  const focus = {
+    wrapper,
+    overlay,
+    returnFocus,
+    autoCloseTimer: null,
+    onKeydown: null,
+    update(value) {
+      const isComplete = target > 0 && value >= target;
+      valueEl.textContent = formatNumber(value);
+      targetEl.textContent = target > 0 ? `/ ${formatNumber(target)}` : '';
+      const ring = overlay.querySelector('.counter-focus__ring__bar');
+      if (ring) {
+        setRingProgress(ring, target > 0 ? value / target : 0);
+      }
+      overlay.classList.toggle('is-complete', isComplete);
+      pad.setAttribute('aria-label', target > 0 ? `Sayacı artır: ${value} / ${target}` : `Sayacı artır: ${value}`);
+      undoButton.disabled = value === 0;
+      resetButton.disabled = value === 0;
+      status.textContent = isComplete ? 'Tamamlandı ✓' : '';
+      clearTimeout(focus.autoCloseTimer);
+      if (isComplete) {
+        // Hedefe ulaşınca kısa bir an gösterip okumaya geri dön.
+        focus.autoCloseTimer = setTimeout(() => {
+          if (state.counterFocus === focus) {
+            closeCounterFocus({ restoreFocus: false });
+            scrollPastCounter(wrapper);
+          }
+        }, 1100);
+      }
+    },
+  };
+
+  overlay.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (button && button !== pad) {
+      return;
+    }
+    increment();
+  });
+  closeButton.addEventListener('click', () => closeCounterFocus());
+  undoButton.addEventListener('click', undo);
+  resetButton.addEventListener('click', reset);
+
+  focus.onKeydown = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeCounterFocus();
+      return;
+    }
+    const targetButton = event.target && event.target.closest ? event.target.closest('button') : null;
+    const onOtherButton = Boolean(targetButton) && targetButton !== pad;
+    if ((event.key === ' ' || event.key === 'Enter') && !onOtherButton) {
+      // Varsayılan tıklamayı engelleyip tek sayım yap (pad odaktayken çift sayılmasın).
+      event.preventDefault();
+      if (!event.repeat) {
+        increment();
+      }
+    } else if (event.key === '-' || event.key === 'Backspace') {
+      event.preventDefault();
+      if (!event.repeat) {
+        undo();
+      }
+    }
+  };
+
+  state.counterFocus = focus;
+  document.addEventListener('keydown', focus.onKeydown);
+  document.body.classList.add('counter-focus-open-body');
+  // Tema renkleri .app üzerinde tanımlı; kaplamayı onun içine ekle.
+  (state.appRoot || document.querySelector('.app') || document.body).append(overlay);
+  focus.update(readValue());
+  try {
+    pad.focus({ preventScroll: true });
+  } catch (error) {
+    /* eski tarayıcılar */
   }
 }
 
@@ -10110,6 +10448,10 @@ function applyTheme(appRoot, selection) {
   } else if (!tokens['accent-contrast']) {
     tokens['accent-contrast'] = normalized.mode === 'dark' ? '#0e1114' : '#ffffff';
   }
+
+  // Okunabilirlik: vurgu rengi ve üst bölüm gradyanı WCAG AA'yı sağlasın.
+  tokens['accent-color'] = makeAccentReadable(tokens, normalized.mode);
+  tokens['surface-hero'] = makeHeroReadable(tokens['surface-hero']);
 
   tokens['border-color'] = modeConfig.borderColor || deriveAlphaColor(tokens['accent-color'], normalized.mode === 'dark' ? 0.32 : 0.22, tokens['border-color']);
 
