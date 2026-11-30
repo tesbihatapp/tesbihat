@@ -1,22 +1,27 @@
 /* == Tesbihat SW: prod + staging uyumlu ===============================
-   - Prod path:    /tesbihat/
-   - Staging path: /tesbihat/staging/
-   - SW, scope’una bakıp doğru BASE_PATH’i ve CACHE_NAME’i seçer.
-   - Cache politikası: cache-first (+ runtime cache yazma)
+   - BASE_PATH, service worker'ın scope'undan türetilir:
+       prod    → https://tesbihat.app/          (scope: /)
+       staging → https://tesbihat.app/staging/  (scope: /staging/)
+     Böylece alan adı ya da alt dizin değişse de önbellek yolları doğru kalır.
+   - Önbellek politikası: önce ağ, ağ yoksa önbellek. Yeni sürümler
+     kullanıcıya bir sonraki çevrim içi açılışta ulaşır; çevrim dışıyken
+     uygulama önbellekten çalışmaya devam eder.
    - SPA/deep link için: navigate isteklerinde index.html fallback
    =================================================================== */
 
-/* Versiyon numarasını her “önemli” değişimde artır ki eski cache temizlensin. */
-const CACHE_VERSION = 'v56';
+/* Precache'i yenilemek ve eski önbellekleri temizlemek için her sürümde artır. */
+const CACHE_VERSION = 'v57';
 
-/* Scope → /tesbihat/  veya  /tesbihat/staging/  tespiti */
-const SCOPE_URL = self.registration && self.registration.scope ? new URL(self.registration.scope) : new URL('/', self.location.origin);
-const PATHNAME   = SCOPE_URL.pathname;                       // örn: /tesbihat/  veya  /tesbihat/staging/
-const IS_STAGING = PATHNAME.includes('/tesbihat/staging/');  // staging mi?
-const BASE_PATH  = IS_STAGING ? '/tesbihat/staging/' : '/tesbihat/';
+/* Scope → BASE_PATH (her zaman / ile biter) */
+const SCOPE_URL = self.registration && self.registration.scope
+  ? new URL(self.registration.scope)
+  : new URL('./', self.location.href);
+const BASE_PATH = SCOPE_URL.pathname.endsWith('/') ? SCOPE_URL.pathname : `${SCOPE_URL.pathname}/`;
+const IS_STAGING = /\/staging\/$/.test(BASE_PATH);
 
-/* Ortam bazlı cache adı (karışmasın diye farklı) */
-const CACHE_NAME = `tesbihat-${IS_STAGING ? 'staging' : 'prod'}-${CACHE_VERSION}`;
+/* Ortam bazlı önbellek adı: prod ve staging birbirinin önbelleğini silmesin */
+const CACHE_PREFIX = `tesbihat-${IS_STAGING ? 'staging' : 'prod'}-`;
+const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
 
 /* Kökteki dosyaların listelemesi — BASE_PATH ile ön eklenir */
 const RAW_ASSETS = [
@@ -104,7 +109,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then(keys =>
       Promise.all(
         keys
-          .filter(k => k.startsWith('tesbihat-') && k !== CACHE_NAME)
+          .filter(k => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME)
           .map(k => caches.delete(k))
       )
     ).then(() => self.clients.claim())
@@ -122,28 +127,26 @@ self.addEventListener('fetch', (event) => {
 
   const isNavigation = req.mode === 'navigate';
 
-  event.respondWith(
-    caches.match(req).then(cached => {
+  event.respondWith((async () => {
+    try {
+      // Önce ağ (dosyalarda HTTP önbelleğini de atlayarak güncel sürümü iste).
+      const res = await fetch(isNavigation ? req : new Request(req, { cache: 'no-cache' }));
+      if (res && res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+      }
+      return res;
+    } catch (error) {
+      // Çevrim dışı: önbellekten ver.
+      const cached = await caches.match(req, { ignoreSearch: isNavigation });
       if (cached) return cached;
-
-      // network → cache’e yaz → dön
-      return fetch(req)
-        .then(res => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => {
-          // offline fallback: SPA/deeplink’te index.html
-          if (isNavigation) {
-            return caches.match(BASE_PATH + 'index.html')
-                   || caches.match(BASE_PATH); // directory index denemesi
-          }
-          // asset ise, sessizce düş
-          return new Response('', { status: 504 });
-        });
-    })
-  );
+      if (isNavigation) {
+        const shell = await caches.match(BASE_PATH + 'index.html');
+        if (shell) return shell;
+        const root = await caches.match(BASE_PATH);
+        if (root) return root;
+      }
+      return new Response('', { status: 504, statusText: 'Offline' });
+    }
+  })());
 });

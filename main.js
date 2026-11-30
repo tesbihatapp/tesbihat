@@ -1107,6 +1107,7 @@ const state = {
   appRoot: null,
   counters: initialCounterStorage.values,
   counterCompletions: initialCounterStorage.completions,
+  counterDate: initialCounterStorage.date || getTodayKey(),
   themeSelection: loadThemeSelection(),
   currentPrayer: 'home',
   duaSource: loadSelectedDuaSource(),
@@ -1248,6 +1249,15 @@ document.addEventListener('DOMContentLoaded', () => {
       setActivePrayer('ortakdua');
     });
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') {
+      return;
+    }
+    if (rolloverCountersIfNewDay() && state.currentPrayer && state.currentPrayer !== 'ortakdua') {
+      setActivePrayer(state.currentPrayer);
+    }
+  });
 
   setActivePrayer(state.currentPrayer);
 });
@@ -7667,7 +7677,7 @@ function injectAutoCounters(markdown) {
       continue;
     }
 
-    const match = line.match(/\(\s*(\d+)\s*(?:defa)?\)\D*$/i);
+    const match = line.match(/\(\s*(\d+)\s*(?:defa|kere|kez|times|x)?\s*\)\D*$/i);
     if (!match) {
       continue;
     }
@@ -9589,7 +9599,15 @@ function loadCounterStorage() {
         });
       }
 
-      return { version: COUNTER_STORAGE_VERSION, values, completions };
+      // Sayaçlar günlük bir pratik: kayıtlı gün geçmişte kaldıysa sıfırdan başla.
+      const storedDate = typeof parsed.date === 'string' ? parsed.date : null;
+      const isStale = Boolean(storedDate) && storedDate !== getTodayKey();
+      return {
+        version: COUNTER_STORAGE_VERSION,
+        values: isStale ? {} : values,
+        completions,
+        date: getTodayKey(),
+      };
     }
 
     // Legacy: plain object { [counterKey]: number }
@@ -9741,11 +9759,34 @@ function saveSharedDuaLastRoom(meta) {
 }
 
 function saveCounters() {
-  localStorage.setItem(COUNTER_STORAGE_KEY, JSON.stringify({
-    version: COUNTER_STORAGE_VERSION,
-    values: state.counters,
-    completions: state.counterCompletions,
-  }));
+  state.counterDate = getTodayKey();
+  try {
+    localStorage.setItem(COUNTER_STORAGE_KEY, JSON.stringify({
+      version: COUNTER_STORAGE_VERSION,
+      date: state.counterDate,
+      values: state.counters,
+      completions: state.counterCompletions,
+    }));
+  } catch (error) {
+    console.warn('Sayaçlar kaydedilemedi.', error);
+  }
+}
+
+/**
+ * Uygulama açıkken gün değişirse (ör. arka planda bekleyen PWA) günlük
+ * sayaç değerlerini sıfırlar. Sıfırlama yapıldıysa true döner.
+ */
+function rolloverCountersIfNewDay() {
+  const today = getTodayKey();
+  if (!state.counterDate || state.counterDate === today) {
+    state.counterDate = state.counterDate || today;
+    return false;
+  }
+  Object.keys(state.counters).forEach((key) => {
+    state.counters[key] = 0;
+  });
+  saveCounters();
+  return true;
 }
 
 function saveDuaState() {
