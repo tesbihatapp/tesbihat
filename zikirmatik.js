@@ -1236,6 +1236,13 @@
     document.addEventListener('keydown', handleKeydown);
     document.addEventListener('visibilitychange', handleVisibility);
     syncWakeLock();
+
+    // Klavyeyle hemen sayılabilsin diye odağı sayaç düğmesine taşı.
+    try {
+      ui.pad.focus({ preventScroll: true });
+    } catch (error) {
+      /* eski tarayıcılar */
+    }
   }
 
   function destroy() {
