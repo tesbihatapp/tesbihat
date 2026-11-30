@@ -1306,6 +1306,38 @@ body .language-toggle__option.is-active {
   color: var(--muted-text);
 }
 
+/* Telefonda hızlı bağlantılar iki sütunlu, kompakt kutular */
+@media (max-width: 599px) {
+  .home-quick-links__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+
+  .home-quick-link {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.55rem;
+    padding: 0.85rem 0.9rem;
+    border-radius: 16px;
+  }
+
+  .home-quick-link__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 1.35rem;
+  }
+
+  .home-quick-link__text strong {
+    font-size: 1rem;
+  }
+
+  .home-quick-link__text span {
+    font-size: 0.8rem;
+    line-height: 1.35;
+  }
+}
+
 .home-stats {
   display: flex;
   flex-direction: column;
