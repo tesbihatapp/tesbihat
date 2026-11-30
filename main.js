@@ -10601,6 +10601,14 @@ function attachHeroQuickLinks(appRoot) {
 
     link.addEventListener('click', () => {
       if (targetPrayer === state.currentPrayer) {
+        // Bölümün içindeyken (ör. bir dua ya da Cevşen babı açıkken) aynı
+        // bağlantıya dokunmak bölümün başına döndürsün. Ortak Dua'da açık
+        // odanın bağlantıları bozulmasın diye bu davranış uygulanmaz.
+        if (targetPrayer === 'ortakdua') {
+          return;
+        }
+        setActivePrayer(targetPrayer);
+        window.scrollTo({ top: 0, behavior: 'auto' });
         return;
       }
       setActivePrayer(targetPrayer);
