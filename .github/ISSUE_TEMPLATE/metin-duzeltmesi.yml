@@ -1,0 +1,34 @@
+name: Metin düzeltmesi
+description: Tesbihat, dua, zikir veya Cevşen metninde bir yanlışlık bildirin
+title: "[Metin] "
+labels: ["metin"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Teşekkürler! Arapça metinler ve mealler hassas olduğu için düzeltmeyi kaynağıyla birlikte kontrol ediyoruz.
+  - type: input
+    id: yer
+    attributes:
+      label: Nerede?
+      description: Sayfa ve bölüm (ör. "İkindi tesbihatı, Âyetü'l-Kürsî'den sonraki paragraf")
+    validations:
+      required: true
+  - type: textarea
+    id: yanlis
+    attributes:
+      label: Şu anki hâli
+      description: Yanlış olduğunu düşündüğünüz metni olduğu gibi yapıştırın.
+    validations:
+      required: true
+  - type: textarea
+    id: dogru
+    attributes:
+      label: Doğrusu
+    validations:
+      required: true
+  - type: input
+    id: kaynak
+    attributes:
+      label: Kaynak (varsa)
+      description: Ör. Risale-i Nur sayfası, mushaf sayfası, kitap adı

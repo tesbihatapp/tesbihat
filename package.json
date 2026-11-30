@@ -2,7 +2,14 @@
   "name": "tesbihat-app",
   "version": "1.0.0",
   "private": true,
+  "description": "Tesbihat: namaz sonrası tesbihat, zikir, dua ve Cevşen için çevrim dışı çalışan web uygulaması",
+  "homepage": "https://tesbihat.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tesbihatapp/tesbihat.git"
+  },
   "scripts": {
+    "start": "npx --yes serve -l 3000 .",
     "test": "vitest run"
   },
   "devDependencies": {

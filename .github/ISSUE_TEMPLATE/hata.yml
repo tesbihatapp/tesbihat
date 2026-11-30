@@ -1,0 +1,27 @@
+name: Hata bildirimi
+description: Uygulamada çalışmayan veya yanlış çalışan bir şey bildirin
+title: "[Hata] "
+labels: ["hata"]
+body:
+  - type: textarea
+    id: ne-oldu
+    attributes:
+      label: Ne oldu?
+      description: Ne yaptığınızı, ne beklediğinizi ve bunun yerine ne olduğunu yazın. Ekran görüntüsü eklemek çok yardımcı olur.
+    validations:
+      required: true
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Tekrar oluşturma adımları
+      placeholder: |
+        1. Sabah sekmesini açın
+        2. İlk sayaca 33 kez dokunun
+        3. ...
+  - type: input
+    id: cihaz
+    attributes:
+      label: Cihaz ve tarayıcı
+      placeholder: Ör. iPhone 15, Safari / Android, Chrome / ana ekrana eklenmiş uygulama
+    validations:
+      required: true

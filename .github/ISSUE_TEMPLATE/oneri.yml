@@ -1,0 +1,16 @@
+name: Öneri
+description: Yeni bir özellik veya iyileştirme önerin
+title: "[Öneri] "
+labels: ["öneri"]
+body:
+  - type: textarea
+    id: ihtiyac
+    attributes:
+      label: Hangi ihtiyacı karşılayacak?
+      description: Uygulamayı kullanırken neyi zor buldunuz, neyin daha kolay olmasını istersiniz?
+    validations:
+      required: true
+  - type: textarea
+    id: fikir
+    attributes:
+      label: Önerdiğiniz çözüm
