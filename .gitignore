@@ -1,0 +1,6 @@
+node_modules/
+node_modules
+firebase-config.local.js
+.DS_Store
+*.log
+coverage/

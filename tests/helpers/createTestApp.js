@@ -39,7 +39,7 @@ function stubMatchMedia(window) {
   });
 }
 
-export function createTestApp() {
+export function createTestApp({ storage = {} } = {}) {
   const dom = new JSDOM(BASE_HTML, {
     url: 'https://tesbihat.local/',
     pretendToBeVisual: true,
@@ -48,6 +48,11 @@ export function createTestApp() {
 
   const { window } = dom;
   stubMatchMedia(window);
+
+  // main.js kayıtlı veriyi yüklenirken okur; testler için önceden doldur.
+  Object.entries(storage).forEach(([key, value]) => {
+    window.localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
+  });
 
   if (!window.DOMPurify) {
     window.DOMPurify = {
