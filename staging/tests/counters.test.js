@@ -129,3 +129,51 @@ describe('counter cards', () => {
     cleanup();
   });
 });
+
+describe('full-screen counter', () => {
+  it('counts taps anywhere on the screen and closes with Escape', () => {
+    const { window, cleanup } = createTestApp();
+    const { document } = window;
+    const container = document.createElement('div');
+    container.innerHTML = '<p>Sübhânallah (33 defa)</p><p><span class="counter-placeholder" data-counter-target="33"></span></p><p>Sonraki metin</p>';
+    document.querySelector('.app').append(container);
+    window.setupCounters(container, 'sabah');
+
+    container.querySelector('.counter-focus-open').click();
+    const overlay = document.querySelector('.counter-focus');
+    expect(overlay).not.toBeNull();
+    expect(overlay.querySelector('.counter-focus__label').textContent).toContain('Sübhânallah');
+
+    overlay.click();
+    overlay.querySelector('.counter-focus__label').click();
+    overlay.querySelector('.counter-focus__pad').click();
+    expect(window.__TEST_STATE__.counters['sabah-1']).toBe(3);
+    expect(container.querySelector('.counter-display__value').textContent).toBe('3');
+    expect(overlay.querySelector('.counter-focus__value').textContent).toBe('3');
+
+    // The undo button inside the overlay must not count as a tap.
+    overlay.querySelector('.counter-focus__actions .counter-reset').click();
+    expect(window.__TEST_STATE__.counters['sabah-1']).toBe(2);
+
+    document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(document.querySelector('.counter-focus')).toBeNull();
+    cleanup();
+  });
+
+  it('shows the continue button once the target is reached', () => {
+    const { window, cleanup } = createTestApp();
+    const { document } = window;
+    const container = document.createElement('div');
+    container.innerHTML = '<p>Zikir</p><p><span class="counter-placeholder" data-counter-target="2"></span></p><p>Devamı</p>';
+    document.body.append(container);
+    window.setupCounters(container, 'ogle');
+    const display = container.querySelector('.counter-display');
+    const next = container.querySelector('.counter-next');
+    expect(next.hidden).toBe(true);
+    display.click();
+    display.click();
+    expect(next.hidden).toBe(false);
+    cleanup();
+  });
+});
+
