@@ -200,6 +200,23 @@ button {
   transform: translateY(0);
 }
 
+/* Çizgi simgeler (Lucide): renk yazı renginden, boyut yazı boyutundan gelir */
+.icon {
+  width: 1.15em;
+  height: 1.15em;
+  flex: 0 0 auto;
+  display: block;
+}
+
+.icon-button .icon {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.theme-toggle__icon {
+  display: inline-flex;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -258,7 +275,8 @@ button {
 }
 
 .hero-link__icon {
-  font-size: 0.95rem;
+  display: inline-flex;
+  font-size: 1.05rem;
 }
 
 .hero-link__label {
@@ -322,7 +340,8 @@ button {
 }
 
 .prayer-tab__icon {
-  font-size: 0.95rem;
+  display: inline-flex;
+  font-size: 1.05rem;
 }
 
 .prayer-tab__label {
@@ -1449,7 +1468,8 @@ body .language-toggle__option.is-active {
   align-items: center;
   justify-content: center;
   background: var(--accent-soft-bg);
-  font-size: 1.6rem;
+  color: var(--accent-color);
+  font-size: 1.45rem;
 }
 
 .home-quick-link__text {
