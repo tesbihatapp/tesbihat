@@ -3,9 +3,11 @@
        prod    → https://tesbihat.app/          (scope: /)
        staging → https://tesbihat.app/staging/  (scope: /staging/)
      Böylece alan adı ya da alt dizin değişse de önbellek yolları doğru kalır.
-   - Önbellek politikası: önce ağ, ağ yoksa önbellek. Yeni sürümler
-     kullanıcıya bir sonraki çevrim içi açılışta ulaşır; çevrim dışıyken
-     uygulama önbellekten çalışmaya devam eder.
+   - Önbellek politikası: "stale-while-revalidate". Dosya önbellekte varsa
+     anında oradan verilir (zayıf bağlantıda da hızlı, çevrim dışıyken de
+     çalışır) ve arka planda ağdan güncellenir; güncel sürüm bir sonraki
+     açılışta görünür. CACHE_VERSION artırıldığında yeni service worker
+     bütün dosyaları baştan indirir ve sayfa "yeni sürüm" bildirimi gösterir.
    - SPA/deep link için: navigate isteklerinde index.html fallback
    =================================================================== */
 
@@ -30,6 +32,8 @@ const RAW_ASSETS = [
   'styles.css',
   'main.js',
   'zikirmatik.js',
+  'vendor/marked.min.js',
+  'vendor/purify.min.js',
   'firebase-config.js',
   'manifest.webmanifest',
 
@@ -83,7 +87,8 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE_NAME);
     const results = await Promise.allSettled(
       ASSETS.map((assetPath) =>
-        cache.add(assetPath).catch((error) => {
+        // HTTP önbelleğini atla: yeni sürümün dosyaları eksiksiz insin.
+        cache.add(new Request(assetPath, { cache: 'reload' })).catch((error) => {
           console.warn('[SW] Precache atlandı:', assetPath, error);
           throw error;
         })
@@ -128,24 +133,29 @@ self.addEventListener('fetch', (event) => {
 
   const isNavigation = req.mode === 'navigate';
 
+  // Arka planda ağdan güncelle (dosyalarda HTTP önbelleğini sunucuyla doğrula).
+  const networkPromise = fetch(isNavigation ? req : new Request(req, { cache: 'no-cache' }));
+  let cacheWrite = Promise.resolve();
+  const networkUpdate = networkPromise.then((res) => {
+    if (res && res.ok) {
+      const copy = res.clone();
+      cacheWrite = caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
+    }
+    return res;
+  });
+  // Yanıt önbellekten verilse bile güncelleme bitene kadar SW ayakta kalsın.
+  event.waitUntil(networkUpdate.then(() => cacheWrite).catch(() => {}));
+
   event.respondWith((async () => {
+    const cached = await caches.match(req, { ignoreSearch: isNavigation });
+    if (cached) return cached;
     try {
-      // Önce ağ (dosyalarda HTTP önbelleğini de atlayarak güncel sürümü iste).
-      const res = await fetch(isNavigation ? req : new Request(req, { cache: 'no-cache' }));
-      if (res && res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-      }
-      return res;
+      return await networkUpdate;
     } catch (error) {
-      // Çevrim dışı: önbellekten ver.
-      const cached = await caches.match(req, { ignoreSearch: isNavigation });
-      if (cached) return cached;
+      // Çevrim dışı ve önbellekte yok: sayfa istekleri için uygulama kabuğu.
       if (isNavigation) {
-        const shell = await caches.match(BASE_PATH + 'index.html');
+        const shell = (await caches.match(BASE_PATH + 'index.html')) || (await caches.match(BASE_PATH));
         if (shell) return shell;
-        const root = await caches.match(BASE_PATH);
-        if (root) return root;
       }
       return new Response('', { status: 504, statusText: 'Offline' });
     }
