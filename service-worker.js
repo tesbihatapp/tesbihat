@@ -12,7 +12,7 @@
    =================================================================== */
 
 /* Precache'i yenilemek ve eski önbellekleri temizlemek için her sürümde artır. */
-const CACHE_VERSION = 'v58';
+const CACHE_VERSION = 'v59';
 
 /* Scope → BASE_PATH (her zaman / ile biter) */
 const SCOPE_URL = self.registration && self.registration.scope

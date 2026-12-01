@@ -54,11 +54,15 @@
       voiceLow: 'Düşük',
       voiceMedium: 'Orta',
       voiceHigh: 'Yüksek',
-      voiceHelp: 'Söylediğiniz her zikir bir sayılır; kelimeler tanınmaz, ses telefondan dışarı çıkmaz. Ekran açık kalmalı.',
+      voiceHelp: 'Her zikrin süresi bir kez öğrenilir, sonra ara vermeden okuduğunuzda da sayılır. Kelimeler tanınmaz, ses telefondan dışarı çıkmaz. Ekran açık kalmalı.',
       voiceDenied: 'Mikrofon izni verilmedi. Tarayıcı ayarlarından mikrofon iznini açıp tekrar deneyin.',
       voiceUnsupported: 'Bu tarayıcı mikrofonu desteklemiyor.',
       voiceError: 'Mikrofon başlatılamadı.',
       voiceLevel: 'Ses seviyesi',
+      voiceLearning: 'Zikrin süresini öğreniyorum: ilk {n} zikirde kısa bir ara verin ({done}/{n}).',
+      voiceLearned: 'Öğrendim. Artık ara vermeden okuyabilirsiniz.',
+      voiceReady: 'Dinleniyor. Ara vermeden okuyabilirsiniz.',
+      voiceRelearn: 'Yeniden öğret',
       statsTitle: 'Sayım özeti',
       today: 'Bugün',
       lifetime: 'Toplam',
@@ -113,11 +117,15 @@
       voiceLow: 'Low',
       voiceMedium: 'Medium',
       voiceHigh: 'High',
-      voiceHelp: 'Each dhikr you say counts as one; words are not recognised and audio never leaves the phone. Keep the screen on.',
+      voiceHelp: 'The length of each dhikr is learned once; after that it counts even when you recite without pausing. Words are not recognised and audio never leaves the phone. Keep the screen on.',
       voiceDenied: 'Microphone permission was not granted. Allow the microphone in the browser settings and try again.',
       voiceUnsupported: 'This browser does not support the microphone.',
       voiceError: 'The microphone could not be started.',
       voiceLevel: 'Sound level',
+      voiceLearning: 'Learning how long this dhikr takes: pause briefly after the first {n} ({done}/{n}).',
+      voiceLearned: 'Got it. You can now recite without pausing.',
+      voiceReady: 'Listening. You can recite without pausing.',
+      voiceRelearn: 'Learn again',
       statsTitle: 'Summary',
       today: 'Today',
       lifetime: 'All time',
@@ -179,23 +187,36 @@
   };
 
   /**
-   * Ses seviyesinden (RMS, 0-1) söyleniş sayan durum makinesi.
-   * process(level, timeMs) bir söyleniş bittiğinde true döner.
+   * Ses seviyesinden (RMS, 0-1) zikir sayan durum makinesi.
+   * - Aralarda sessizlik varsa her ses bloğu bir zikirdir.
+   * - Zikrin süresi (unitMs) öğrenildiyse, ara vermeden okunan uzun bir ses
+   *   bloğu da süresine bölünerek sayılır; sayı okurken canlı artar.
+   * process(level, timeMs) o anda eklenecek sayı adedini döner (çoğunlukla 0).
    * Saf fonksiyon: testlerde yapay sinyalle denenir.
    */
-  function createUtteranceDetector(profileName) {
+  function createUtteranceDetector(profileName, options = {}) {
     const profile = VOICE_PROFILES[profileName] || VOICE_PROFILES.medium;
+    let unitMs = Number.isFinite(options.unitMs) ? options.unitMs : null;
+    const onSegment = typeof options.onSegment === 'function' ? options.onSegment : null;
     let noise = 0.005;
     let speaking = false;
     let startMs = 0;
     let lastLoudMs = 0;
     let aboveSinceMs = null;
+    let liveCount = 0;
+    let countedUntil = 0;
     return {
       get noise() {
         return noise;
       },
       get speaking() {
         return speaking;
+      },
+      get unitMs() {
+        return unitMs;
+      },
+      setUnit(ms) {
+        unitMs = Number.isFinite(ms) && ms > 0 ? ms : null;
       },
       threshold() {
         return Math.max(noise * profile.onRatio, profile.minLevel);
@@ -208,7 +229,7 @@
           if (level < onThreshold) {
             noise = noise * 0.97 + level * 0.03;
             aboveSinceMs = null;
-            return false;
+            return 0;
           }
           if (aboveSinceMs === null) {
             aboveSinceMs = timeMs;
@@ -218,22 +239,42 @@
             speaking = true;
             startMs = aboveSinceMs;
             lastLoudMs = timeMs;
+            liveCount = 0;
+            countedUntil = startMs;
           }
-          return false;
+          return 0;
         }
         if (level >= offThreshold) {
           lastLoudMs = timeMs;
-          return false;
+          // Ara vermeden okunurken: her zikir süresi dolduğunda bir say.
+          // %15 pay, bir zikri erken saymamak için; eksik kalan sonda tamamlanır.
+          if (unitMs && timeMs - countedUntil >= unitMs * 1.15) {
+            liveCount += 1;
+            countedUntil += unitMs;
+            return 1;
+          }
+          return 0;
         }
         if (timeMs - lastLoudMs >= profile.gapMs) {
           speaking = false;
           aboveSinceMs = null;
-          return lastLoudMs - startMs >= profile.minUtterMs;
+          const duration = lastLoudMs - startMs;
+          if (duration < profile.minUtterMs) {
+            return 0;
+          }
+          const expected = unitMs ? Math.max(1, Math.round(duration / unitMs)) : 1;
+          const extra = Math.max(0, expected - liveCount);
+          if (onSegment) {
+            onSegment(duration, liveCount + extra);
+          }
+          return extra;
         }
-        return false;
+        return 0;
       },
     };
   }
+
+  const VOICE_CALIBRATION_SAMPLES = 3;
 
   const voice = {
     active: false,
@@ -244,6 +285,8 @@
     timer: null,
     detector: null,
     buffer: null,
+    key: null,
+    samples: [],
   };
 
   let ui = null;
@@ -330,7 +373,7 @@
       activeId: DEFAULT_PRESET_ID,
       sessions: {},
       custom: [],
-      settings: { haptic: true, sound: false, keepAwake: false, voiceSensitivity: 'medium' },
+      settings: { haptic: true, sound: false, keepAwake: false, voiceSensitivity: 'medium', voiceUnits: {} },
       history: {},
       lifetime: 0,
     };
@@ -391,6 +434,15 @@
         data.settings.sound = parsed.settings.sound === true;
         data.settings.keepAwake = parsed.settings.keepAwake === true;
         data.settings.voiceSensitivity = VOICE_PROFILES[parsed.settings.voiceSensitivity] ? parsed.settings.voiceSensitivity : 'medium';
+        data.settings.voiceUnits = {};
+        if (parsed.settings.voiceUnits && typeof parsed.settings.voiceUnits === 'object') {
+          Object.entries(parsed.settings.voiceUnits).forEach(([key, value]) => {
+            const ms = Number(value);
+            if (typeof key === 'string' && Number.isFinite(ms) && ms >= 250 && ms <= 8000) {
+              data.settings.voiceUnits[key] = Math.round(ms);
+            }
+          });
+        }
       }
       if (parsed.history && typeof parsed.history === 'object') {
         Object.entries(parsed.history).forEach(([key, value]) => {
@@ -893,13 +945,100 @@
     return Math.sqrt(sum / buffer.length);
   }
 
+  /** Öğrenilen süre zikre (sıralı tesbihte adıma) özeldir. */
+  function currentVoiceKey() {
+    const preset = findPreset(ui.data, ui.data.activeId);
+    if (isSequence(preset)) {
+      const session = getSession(ui.data, preset);
+      const view = computeView(preset, session);
+      // Adım bittiyse sıradaki dokunuş bir sonraki adımı sayar.
+      const step = view.stepDone && view.nextStep ? view.stepIndex + 1 : view.stepIndex;
+      return `${preset.id}:${step}`;
+    }
+    return preset.id;
+  }
+
+  function showVoiceProgress() {
+    if (!voice.detector) {
+      return;
+    }
+    if (voice.detector.unitMs) {
+      setVoiceStatus(t('voiceReady'));
+    } else {
+      setVoiceStatus(t('voiceLearning', { n: VOICE_CALIBRATION_SAMPLES, done: voice.samples.length }));
+    }
+  }
+
+  function syncVoiceKey() {
+    const key = currentVoiceKey();
+    if (key === voice.key) {
+      return;
+    }
+    voice.key = key;
+    voice.samples = [];
+    voice.detector.setUnit(ui.data.settings.voiceUnits[key] || null);
+    showVoiceProgress();
+  }
+
+  function handleVoiceSegment(duration, counted) {
+    if (!ui || !voice.detector) {
+      return;
+    }
+    const units = ui.data.settings.voiceUnits;
+    const key = voice.key;
+    if (!voice.detector.unitMs) {
+      voice.samples.push(duration);
+      if (voice.samples.length >= VOICE_CALIBRATION_SAMPLES) {
+        const sorted = voice.samples.slice().sort((x, y) => x - y);
+        const median = sorted[Math.floor(sorted.length / 2)];
+        units[key] = Math.round(median);
+        voice.detector.setUnit(units[key]);
+        voice.samples = [];
+        saveData();
+        setVoiceStatus(t('voiceLearned'));
+        return;
+      }
+      showVoiceProgress();
+      return;
+    }
+    // Okuma hızı zamanla değişir: süreyi yavaşça güncelle.
+    if (counted >= 1 && counted <= 4) {
+      const perDhikr = duration / counted;
+      const next = Math.round(units[key] * 0.8 + perDhikr * 0.2);
+      if (next >= 250 && next <= 8000) {
+        units[key] = next;
+        voice.detector.setUnit(next);
+        saveData();
+      }
+    }
+  }
+
+  function relearnVoice() {
+    if (!ui) {
+      return;
+    }
+    const key = currentVoiceKey();
+    delete ui.data.settings.voiceUnits[key];
+    saveData();
+    if (voice.detector) {
+      voice.key = key;
+      voice.samples = [];
+      voice.detector.setUnit(null);
+      showVoiceProgress();
+    }
+  }
+
   function voiceTick() {
     if (!voice.active || !ui) {
       return;
     }
+    if (!voice.detector.speaking) {
+      syncVoiceKey();
+    }
     const level = readLevel();
     const now = global.performance && typeof global.performance.now === 'function' ? global.performance.now() : Date.now();
-    if (voice.detector.process(level, now)) {
+    const counts = voice.detector.process(level, now);
+    for (let i = 0; i < counts; i += 1) {
       increment();
     }
     if (ui.voiceMeter) {
@@ -941,10 +1080,12 @@
         context,
         analyser,
         buffer: new Float32Array(analyser.fftSize),
-        detector: createUtteranceDetector(ui.data.settings.voiceSensitivity),
+        detector: createUtteranceDetector(ui.data.settings.voiceSensitivity, { onSegment: handleVoiceSegment }),
+        key: null,
+        samples: [],
       });
+      syncVoiceKey();
       voice.timer = setInterval(voiceTick, 20);
-      setVoiceStatus(t('voiceListening'));
       syncWakeLock();
     } catch (error) {
       const denied = error && (error.name === 'NotAllowedError' || error.name === 'SecurityError');
@@ -963,7 +1104,7 @@
     if (voice.context) {
       voice.context.close().catch(() => {});
     }
-    Object.assign(voice, { active: false, stream: null, context: null, analyser: null, timer: null, detector: null, buffer: null });
+    Object.assign(voice, { active: false, stream: null, context: null, analyser: null, timer: null, detector: null, buffer: null, key: null, samples: [] });
     if (ui) {
       setVoiceStatus('');
       updateVoiceUI();
@@ -978,7 +1119,8 @@
     ui.data.settings.voiceSensitivity = level;
     saveData();
     if (voice.active) {
-      voice.detector = createUtteranceDetector(level);
+      const unit = voice.detector ? voice.detector.unitMs : null;
+      voice.detector = createUtteranceDetector(level, { unitMs: unit, onSegment: handleVoiceSegment });
     }
     updateVoiceUI();
   }
@@ -1015,7 +1157,10 @@
       options.append(option);
     });
     sensitivityRow.append(options);
-    panel.append(meterTrack, sensitivityRow, el('p', 'zm-voice__help muted', t('voiceHelp')));
+    const relearn = el('button', 'zm-voice__relearn', t('voiceRelearn'));
+    relearn.type = 'button';
+    relearn.addEventListener('click', relearnVoice);
+    panel.append(meterTrack, sensitivityRow, relearn, el('p', 'zm-voice__help muted', t('voiceHelp')));
 
     const status = el('p', 'zm-voice__status');
     status.setAttribute('aria-live', 'polite');
