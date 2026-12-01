@@ -4300,6 +4300,10 @@ async function renderHomePage(container) {
     const layout = document.createElement('div');
     layout.className = 'home-screen';
 
+    const voiceCard = buildHomeVoiceCard();
+    if (voiceCard) {
+      layout.append(voiceCard);
+    }
     layout.append(buildHomeQuickLinks());
     layout.append(buildHomeStatsCard());
 
@@ -7469,6 +7473,48 @@ function buildHomeQuickLinks() {
   });
 
   card.append(list);
+  return card;
+}
+
+/**
+ * Ana sayfanın en üstündeki "Sesli Zikirmatik" kartı: tek dokunuşla
+ * Zikirmatik'i açar ve sesle saymayı başlatır.
+ */
+function buildHomeVoiceCard() {
+  if (!window.Zikirmatik || typeof window.Zikirmatik.supportsVoice !== 'function' || !window.Zikirmatik.supportsVoice()) {
+    return null;
+  }
+  const card = document.createElement('article');
+  card.className = 'card home-voice';
+
+  const icon = document.createElement('span');
+  icon.className = 'home-voice__icon';
+  icon.setAttribute('aria-hidden', 'true');
+  icon.textContent = '🎙️';
+
+  const body = document.createElement('div');
+  body.className = 'home-voice__body';
+  const eyebrow = document.createElement('span');
+  eyebrow.className = 'home-voice__eyebrow';
+  eyebrow.textContent = 'Yeni';
+  const title = document.createElement('h2');
+  title.className = 'home-voice__title';
+  title.textContent = 'Sesli Zikirmatik';
+  const text = document.createElement('p');
+  text.className = 'home-voice__text';
+  text.textContent = 'Zikrinizi söyleyin, sayaç sizi dinleyerek saysın. Araya giren konuşmalar sayılmaz; internetsiz çalışır, sesiniz telefondan çıkmaz.';
+  body.append(eyebrow, title, text);
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'home-voice__start';
+  button.textContent = 'Sesle saymaya başla';
+  button.addEventListener('click', () => {
+    window.Zikirmatik.requestVoiceStart();
+    setActivePrayer('zikirmatik');
+  });
+
+  card.append(icon, body, button);
   return card;
 }
 

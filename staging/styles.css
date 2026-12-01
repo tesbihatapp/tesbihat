@@ -1306,6 +1306,111 @@ body .language-toggle__option.is-active {
   color: var(--muted-text);
 }
 
+/* Ana sayfa: Sesli Zikirmatik kartı */
+.home-voice {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.9rem 1rem;
+  align-items: center;
+  padding: 1.2rem;
+  overflow: hidden;
+  background: var(--surface-hero);
+  color: #ffffff;
+  border: none;
+}
+
+.home-voice::after {
+  content: '';
+  position: absolute;
+  right: -40px;
+  top: -40px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  border: 18px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.home-voice:hover {
+  transform: none;
+}
+
+.home-voice__icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.07);
+}
+
+.home-voice__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.home-voice__eyebrow {
+  align-self: flex-start;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.home-voice__title {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #ffffff;
+}
+
+.home-voice__text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.home-voice__start {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  min-height: 46px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--accent-color);
+  font-weight: 700;
+  font-size: 1rem;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  transition: transform var(--transition-fast);
+}
+
+.home-voice__start:hover {
+  transform: translateY(-1px);
+}
+
+.home-voice__start:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+@media (min-width: 600px) {
+  .home-voice {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .home-voice__start {
+    grid-column: auto;
+    padding: 0 1.4rem;
+  }
+}
+
 /* Telefonda hızlı bağlantılar iki sütunlu, kompakt kutular */
 @media (max-width: 599px) {
   .home-quick-links__grid {
@@ -4432,6 +4537,21 @@ body.cevsen-settings-open {
   background: var(--accent-soft-bg);
   border-color: transparent;
   color: var(--accent-color);
+}
+
+.zm-voice__pause {
+  align-self: center;
+  min-height: 42px;
+  padding: 0.45rem 1.4rem;
+  border-radius: 999px;
+  background: var(--counter-reset-bg);
+  color: var(--accent-color);
+  font-weight: 700;
+}
+
+.zm-voice__pause.is-paused {
+  background: var(--accent-color);
+  color: var(--accent-contrast);
 }
 
 .zm-voice__relearn {
