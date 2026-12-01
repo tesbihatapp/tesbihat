@@ -4336,6 +4336,126 @@ body.cevsen-settings-open {
   }
 }
 
+/* Sesle sayma */
+.zm-voice {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.zm-voice__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.55rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  color: var(--accent-color);
+  font-weight: 600;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.zm-voice__toggle.is-on {
+  background: var(--accent-color);
+  border-color: transparent;
+  color: var(--accent-contrast);
+}
+
+.zm-voice__toggle.is-on .zm-voice__icon {
+  animation: zm-voice-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes zm-voice-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.zm-voice__panel {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.zm-voice__meter {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent-soft-bg);
+  overflow: hidden;
+}
+
+.zm-voice__meter-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--muted-text);
+  opacity: 0.5;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.06s linear;
+}
+
+.zm-voice__meter-fill.is-speaking {
+  background: var(--accent-color);
+  opacity: 1;
+}
+
+.zm-voice__sensitivity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted-text);
+}
+
+.zm-voice__levels {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.zm-voice__level {
+  min-height: 34px;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  color: var(--muted-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.zm-voice__level.is-on {
+  background: var(--accent-soft-bg);
+  border-color: transparent;
+  color: var(--accent-color);
+}
+
+.zm-voice__help {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.zm-voice__status {
+  margin: 0;
+  min-height: 0;
+  font-size: 0.85rem;
+  color: var(--accent-color);
+  font-weight: 600;
+}
+
+.zm-voice__status:empty {
+  display: none;
+}
+
+.zm-voice__status.is-error {
+  color: #b91c1c;
+}
+
 /* =====================================================================
    Hareket azaltma tercihi
    ===================================================================== */

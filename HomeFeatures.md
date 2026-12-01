@@ -1,7 +1,7 @@
 <details>
 <summary>Tesbihat ve Dua Deneyimi</summary>
 
-- **Zikirmatik:** Namaz sonrası 33/33/33 tesbihini adım adım sayan dijital tesbih. Hazır zikirlerin yanında kendi zikrinizi ve hedefinizi ekleyebilir, günlük ve toplam sayımınızı görebilirsiniz.
+- **Zikirmatik:** Namaz sonrası 33/33/33 tesbihini adım adım sayan dijital tesbih. Hazır zikirlerin yanında kendi zikrinizi ve hedefinizi ekleyebilir, günlük ve toplam sayımınızı görebilirsiniz. "Sesle say" ile zikri söyledikçe sayaç kendiliğinden artar; ses telefonunuzdan dışarı çıkmaz.
 - **Her zikrin ayrı sayacı:** Tesbihat ve Dualar bölümlerindeki her bir zikir, kendi sayacına sahiptir; böylece günlük okumanızı adım adım takip edebilirsiniz.
 - **Dua havuzu ile devamlılık:** “Yeni dua getir”e bastığınızda Bir Kırık Dilekçe ve Kur’an-ı Kerim dualarından oluşan karma havuzdan bir metin gelir. **“Okudum”** dediğinizde o dua listeden çıkar ve sıradaki dua gösterilir.
 - **Esnek tercih:** İsterseniz Ayarlar’dan listeyi sıfırlayabilir ya da sadece Bir Kırık Dilekçe veya Kur’an dualarından oluşan seriyi tamamlayana kadar devam edebilirsiniz.
