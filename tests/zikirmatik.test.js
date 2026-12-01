@@ -193,3 +193,42 @@ describe('Zikirmatik streak', () => {
     expect(computeStreak({})).toBe(0);
   });
 });
+
+describe('voice counting detector', () => {
+  // 20 ms çerçevelerle yapay sinyal: [seviye, süre ms] parçaları.
+  function run(detector, segments) {
+    let time = 0;
+    let counted = 0;
+    segments.forEach(([level, duration]) => {
+      for (let elapsed = 0; elapsed < duration; elapsed += 20) {
+        if (detector.process(level, time)) {
+          counted += 1;
+        }
+        time += 20;
+      }
+    });
+    return counted;
+  }
+
+  it('counts each utterance separated by a short pause', () => {
+    const window = setup();
+    const detector = window.Zikirmatik._internal.createUtteranceDetector('medium');
+    const quiet = [0.004, 600];
+    const word = [0.12, 700];
+    const pause = [0.004, 450];
+    expect(run(detector, [quiet, word, pause, word, pause, word, pause])).toBe(3);
+  });
+
+  it('ignores clicks and very short noises', () => {
+    const window = setup();
+    const detector = window.Zikirmatik._internal.createUtteranceDetector('medium');
+    expect(run(detector, [[0.004, 600], [0.2, 40], [0.004, 500], [0.15, 120], [0.004, 500]])).toBe(0);
+  });
+
+  it('adapts to steady background noise', () => {
+    const window = setup();
+    const detector = window.Zikirmatik._internal.createUtteranceDetector('medium');
+    // Sabit fan sesi sayılmamalı, üstündeki konuşma sayılmalı.
+    expect(run(detector, [[0.015, 3000], [0.15, 600], [0.015, 500]])).toBe(1);
+  });
+});

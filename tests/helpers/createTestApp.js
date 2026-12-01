@@ -90,7 +90,7 @@ export function createTestApp({ storage = {} } = {}) {
   };
 
   const scriptContent = readFileSync(MAIN_PATH, 'utf8');
-  const instrumentedScript = `${scriptContent}\n;window.__TEST_STATE__ = typeof state !== 'undefined' ? state : undefined;\nwindow.__TEST_THEMES__ = typeof THEME_PRESETS !== 'undefined' ? THEME_PRESETS : undefined;`;
+  const instrumentedScript = `${scriptContent}\n;window.__TEST_STATE__ = typeof state !== 'undefined' ? state : undefined;`;
   window.eval(instrumentedScript);
 
   return {

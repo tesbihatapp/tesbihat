@@ -47,6 +47,18 @@
       haptic: 'Titreşim',
       sound: 'Ses',
       keepAwake: 'Ekran açık',
+      voiceStart: 'Sesle say',
+      voiceStop: 'Sesle saymayı durdur',
+      voiceListening: 'Dinleniyor. Her zikirden sonra kısa bir nefes arası verin.',
+      voiceSensitivity: 'Hassasiyet',
+      voiceLow: 'Düşük',
+      voiceMedium: 'Orta',
+      voiceHigh: 'Yüksek',
+      voiceHelp: 'Söylediğiniz her zikir bir sayılır; kelimeler tanınmaz, ses telefondan dışarı çıkmaz. Ekran açık kalmalı.',
+      voiceDenied: 'Mikrofon izni verilmedi. Tarayıcı ayarlarından mikrofon iznini açıp tekrar deneyin.',
+      voiceUnsupported: 'Bu tarayıcı mikrofonu desteklemiyor.',
+      voiceError: 'Mikrofon başlatılamadı.',
+      voiceLevel: 'Ses seviyesi',
       statsTitle: 'Sayım özeti',
       today: 'Bugün',
       lifetime: 'Toplam',
@@ -94,6 +106,18 @@
       haptic: 'Vibration',
       sound: 'Sound',
       keepAwake: 'Keep screen on',
+      voiceStart: 'Count by voice',
+      voiceStop: 'Stop voice counting',
+      voiceListening: 'Listening. Leave a short breath between each dhikr.',
+      voiceSensitivity: 'Sensitivity',
+      voiceLow: 'Low',
+      voiceMedium: 'Medium',
+      voiceHigh: 'High',
+      voiceHelp: 'Each dhikr you say counts as one; words are not recognised and audio never leaves the phone. Keep the screen on.',
+      voiceDenied: 'Microphone permission was not granted. Allow the microphone in the browser settings and try again.',
+      voiceUnsupported: 'This browser does not support the microphone.',
+      voiceError: 'The microphone could not be started.',
+      voiceLevel: 'Sound level',
       statsTitle: 'Summary',
       today: 'Today',
       lifetime: 'All time',
@@ -144,6 +168,83 @@
   ];
 
   const DEFAULT_PRESET_ID = PRESETS[0].id;
+
+  /* Sesle sayma: kelime tanımadan, her söylenişi (ses patlamasını) sayar.
+     onRatio: konuşmanın ortam gürültüsünün kaç katı olması gerektiği,
+     gapMs: iki zikri ayıran sessizlik, minUtterMs: sayılacak en kısa ses. */
+  const VOICE_PROFILES = {
+    low: { onRatio: 4, minLevel: 0.03, gapMs: 380, minUtterMs: 320 },
+    medium: { onRatio: 3, minLevel: 0.02, gapMs: 300, minUtterMs: 250 },
+    high: { onRatio: 2.2, minLevel: 0.012, gapMs: 230, minUtterMs: 180 },
+  };
+
+  /**
+   * Ses seviyesinden (RMS, 0-1) söyleniş sayan durum makinesi.
+   * process(level, timeMs) bir söyleniş bittiğinde true döner.
+   * Saf fonksiyon: testlerde yapay sinyalle denenir.
+   */
+  function createUtteranceDetector(profileName) {
+    const profile = VOICE_PROFILES[profileName] || VOICE_PROFILES.medium;
+    let noise = 0.005;
+    let speaking = false;
+    let startMs = 0;
+    let lastLoudMs = 0;
+    let aboveSinceMs = null;
+    return {
+      get noise() {
+        return noise;
+      },
+      get speaking() {
+        return speaking;
+      },
+      threshold() {
+        return Math.max(noise * profile.onRatio, profile.minLevel);
+      },
+      process(level, timeMs) {
+        const onThreshold = Math.max(noise * profile.onRatio, profile.minLevel);
+        const offThreshold = onThreshold * 0.6;
+        if (!speaking) {
+          // Sessizken ortam gürültüsünü yavaşça öğren.
+          if (level < onThreshold) {
+            noise = noise * 0.97 + level * 0.03;
+            aboveSinceMs = null;
+            return false;
+          }
+          if (aboveSinceMs === null) {
+            aboveSinceMs = timeMs;
+          }
+          // Tıkırtı gibi çok kısa sesleri atla: 60 ms boyunca eşik üstünde kalmalı.
+          if (timeMs - aboveSinceMs >= 60) {
+            speaking = true;
+            startMs = aboveSinceMs;
+            lastLoudMs = timeMs;
+          }
+          return false;
+        }
+        if (level >= offThreshold) {
+          lastLoudMs = timeMs;
+          return false;
+        }
+        if (timeMs - lastLoudMs >= profile.gapMs) {
+          speaking = false;
+          aboveSinceMs = null;
+          return lastLoudMs - startMs >= profile.minUtterMs;
+        }
+        return false;
+      },
+    };
+  }
+
+  const voice = {
+    active: false,
+    starting: false,
+    stream: null,
+    context: null,
+    analyser: null,
+    timer: null,
+    detector: null,
+    buffer: null,
+  };
 
   let ui = null;
   let audioContext = null;
@@ -229,7 +330,7 @@
       activeId: DEFAULT_PRESET_ID,
       sessions: {},
       custom: [],
-      settings: { haptic: true, sound: false, keepAwake: false },
+      settings: { haptic: true, sound: false, keepAwake: false, voiceSensitivity: 'medium' },
       history: {},
       lifetime: 0,
     };
@@ -289,6 +390,7 @@
         data.settings.haptic = parsed.settings.haptic !== false;
         data.settings.sound = parsed.settings.sound === true;
         data.settings.keepAwake = parsed.settings.keepAwake === true;
+        data.settings.voiceSensitivity = VOICE_PROFILES[parsed.settings.voiceSensitivity] ? parsed.settings.voiceSensitivity : 'medium';
       }
       if (parsed.history && typeof parsed.history === 'object') {
         Object.entries(parsed.history).forEach(([key, value]) => {
@@ -450,7 +552,7 @@
   }
 
   function playTone(type) {
-    if (!ui || !ui.data.settings.sound) {
+    if (!ui || !ui.data.settings.sound || voice.active) {
       return;
     }
     try {
@@ -493,7 +595,7 @@
     if (!supportsWakeLock()) {
       return;
     }
-    const wanted = Boolean(ui && ui.data.settings.keepAwake && document.visibilityState === 'visible');
+    const wanted = Boolean(ui && (ui.data.settings.keepAwake || voice.active) && document.visibilityState === 'visible');
     try {
       if (wanted && !wakeLock) {
         wakeLock = await navigator.wakeLock.request('screen');
@@ -748,6 +850,181 @@
     return typeof global.matchMedia === 'function' && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  /* -------------------------------------------------------------- voice */
+
+  function supportsMicrophone() {
+    return typeof navigator !== 'undefined' && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function'
+      && Boolean(global.AudioContext || global.webkitAudioContext);
+  }
+
+  function setVoiceStatus(message, isError) {
+    if (!ui || !ui.voiceStatus) {
+      return;
+    }
+    ui.voiceStatus.textContent = message || '';
+    ui.voiceStatus.classList.toggle('is-error', Boolean(isError));
+  }
+
+  function updateVoiceUI() {
+    if (!ui || !ui.voiceButton) {
+      return;
+    }
+    ui.voiceButton.classList.toggle('is-on', voice.active);
+    ui.voiceButton.setAttribute('aria-pressed', voice.active ? 'true' : 'false');
+    ui.voiceButton.querySelector('[data-voice-label]').textContent = voice.active ? t('voiceStop') : t('voiceStart');
+    ui.voicePanel.hidden = !voice.active;
+    ui.voiceSensitivity.querySelectorAll('button').forEach((button) => {
+      const on = button.dataset.level === ui.data.settings.voiceSensitivity;
+      button.classList.toggle('is-on', on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (ui.hero) {
+      ui.hero.classList.toggle('is-listening', voice.active);
+    }
+  }
+
+  function readLevel() {
+    const buffer = voice.buffer;
+    voice.analyser.getFloatTimeDomainData(buffer);
+    let sum = 0;
+    for (let i = 0; i < buffer.length; i += 1) {
+      sum += buffer[i] * buffer[i];
+    }
+    return Math.sqrt(sum / buffer.length);
+  }
+
+  function voiceTick() {
+    if (!voice.active || !ui) {
+      return;
+    }
+    const level = readLevel();
+    const now = global.performance && typeof global.performance.now === 'function' ? global.performance.now() : Date.now();
+    if (voice.detector.process(level, now)) {
+      increment();
+    }
+    if (ui.voiceMeter) {
+      const ratio = Math.min(1, level / (voice.detector.threshold() * 2));
+      ui.voiceMeter.style.transform = `scaleX(${ratio.toFixed(3)})`;
+      ui.voiceMeter.classList.toggle('is-speaking', voice.detector.speaking);
+    }
+  }
+
+  async function startVoice() {
+    if (!ui || voice.active || voice.starting) {
+      return;
+    }
+    if (!supportsMicrophone()) {
+      setVoiceStatus(t('voiceUnsupported'), true);
+      return;
+    }
+    voice.starting = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false },
+      });
+      if (!ui) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      const AudioCtx = global.AudioContext || global.webkitAudioContext;
+      const context = new AudioCtx();
+      if (context.state === 'suspended') {
+        await context.resume();
+      }
+      const source = context.createMediaStreamSource(stream);
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 1024;
+      source.connect(analyser);
+      Object.assign(voice, {
+        active: true,
+        stream,
+        context,
+        analyser,
+        buffer: new Float32Array(analyser.fftSize),
+        detector: createUtteranceDetector(ui.data.settings.voiceSensitivity),
+      });
+      voice.timer = setInterval(voiceTick, 20);
+      setVoiceStatus(t('voiceListening'));
+      syncWakeLock();
+    } catch (error) {
+      const denied = error && (error.name === 'NotAllowedError' || error.name === 'SecurityError');
+      setVoiceStatus(denied ? t('voiceDenied') : t('voiceError'), true);
+    } finally {
+      voice.starting = false;
+      updateVoiceUI();
+    }
+  }
+
+  function stopVoice() {
+    clearInterval(voice.timer);
+    if (voice.stream) {
+      voice.stream.getTracks().forEach((track) => track.stop());
+    }
+    if (voice.context) {
+      voice.context.close().catch(() => {});
+    }
+    Object.assign(voice, { active: false, stream: null, context: null, analyser: null, timer: null, detector: null, buffer: null });
+    if (ui) {
+      setVoiceStatus('');
+      updateVoiceUI();
+      syncWakeLock();
+    }
+  }
+
+  function setVoiceSensitivity(level) {
+    if (!ui || !VOICE_PROFILES[level]) {
+      return;
+    }
+    ui.data.settings.voiceSensitivity = level;
+    saveData();
+    if (voice.active) {
+      voice.detector = createUtteranceDetector(level);
+    }
+    updateVoiceUI();
+  }
+
+  function buildVoice() {
+    const wrap = el('div', 'zm-voice');
+    if (!supportsMicrophone()) {
+      return { wrap, button: null };
+    }
+    const button = el('button', 'zm-voice__toggle');
+    button.type = 'button';
+    const icon = el('span', 'zm-voice__icon', '🎙️');
+    icon.setAttribute('aria-hidden', 'true');
+    const label = el('span', '', t('voiceStart'));
+    label.dataset.voiceLabel = 'true';
+    button.append(icon, label);
+    button.addEventListener('click', () => (voice.active ? stopVoice() : startVoice()));
+
+    const panel = el('div', 'zm-voice__panel');
+    panel.hidden = true;
+    const meterTrack = el('div', 'zm-voice__meter');
+    meterTrack.setAttribute('role', 'img');
+    meterTrack.setAttribute('aria-label', t('voiceLevel'));
+    const meter = el('span', 'zm-voice__meter-fill');
+    meterTrack.append(meter);
+    const sensitivityRow = el('div', 'zm-voice__sensitivity');
+    sensitivityRow.append(el('span', 'zm-voice__sensitivity-label', t('voiceSensitivity')));
+    const options = el('div', 'zm-voice__levels');
+    [['low', 'voiceLow'], ['medium', 'voiceMedium'], ['high', 'voiceHigh']].forEach(([level, key]) => {
+      const option = el('button', 'zm-voice__level', t(key));
+      option.type = 'button';
+      option.dataset.level = level;
+      option.addEventListener('click', () => setVoiceSensitivity(level));
+      options.append(option);
+    });
+    sensitivityRow.append(options);
+    panel.append(meterTrack, sensitivityRow, el('p', 'zm-voice__help muted', t('voiceHelp')));
+
+    const status = el('p', 'zm-voice__status');
+    status.setAttribute('aria-live', 'polite');
+
+    wrap.append(button, panel, status);
+    Object.assign(ui, { voiceButton: button, voicePanel: panel, voiceMeter: meter, voiceSensitivity: options, voiceStatus: status });
+    return { wrap, button };
+  }
+
   /* ----------------------------------------------------------- keyboard */
 
   function handleKeydown(event) {
@@ -784,6 +1061,9 @@
   }
 
   function handleVisibility() {
+    if (document.visibilityState !== 'visible' && voice.active) {
+      stopVoice();
+    }
     syncWakeLock();
     if (document.visibilityState === 'visible') {
       updateStats();
@@ -894,7 +1174,9 @@
     const live = el('p', 'sr-only');
     live.setAttribute('aria-live', 'polite');
 
-    hero.append(header, arabic, label, padWrap, meta, finished, controls, toggles, hint, live);
+    const voiceBlock = buildVoice();
+
+    hero.append(header, arabic, label, padWrap, meta, finished, controls, voiceBlock.wrap, toggles, hint, live);
 
     Object.assign(ui, {
       hero,
@@ -1244,6 +1526,7 @@
 
     renderPresetList();
     updateToggles();
+    updateVoiceUI();
     update();
 
     document.addEventListener('keydown', handleKeydown);
@@ -1259,6 +1542,9 @@
   }
 
   function destroy() {
+    if (voice.active || voice.stream) {
+      stopVoice();
+    }
     document.removeEventListener('keydown', handleKeydown);
     document.removeEventListener('visibilitychange', handleVisibility);
     clearTimeout(resetTimer);
@@ -1282,6 +1568,6 @@
     destroy,
     getTodayTotal,
     // Testler için
-    _internal: { computeView, computeStreak, loadData, PRESETS, STORAGE_KEY },
+    _internal: { computeView, computeStreak, loadData, createUtteranceDetector, VOICE_PROFILES, PRESETS, STORAGE_KEY },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
