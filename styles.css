@@ -4442,6 +4442,85 @@ body.cevsen-settings-open {
 }
 
 /* Sesle sayma */
+.zm-voice-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  background: var(--surface-overlay);
+  color: var(--muted-text);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.zm-voice-state__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.zm-voice-state[data-state='listening'] .zm-voice-state__dot {
+  animation: zm-voice-pulse 1.6s ease-in-out infinite;
+}
+
+.zm-voice-state[data-state='analyzing'] {
+  background: var(--accent-soft-bg);
+  color: var(--accent-color);
+}
+
+.zm-voice-state[data-state='analyzing'] .zm-voice-state__text::after {
+  content: '';
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  animation: zm-dots 1.2s steps(4, end) infinite;
+}
+
+@keyframes zm-dots {
+  0% { content: ''; }
+  25% { content: '.'; }
+  50% { content: '..'; }
+  75% { content: '...'; }
+}
+
+.zm-voice-state[data-state='analyzing'] .zm-voice-state__dot {
+  animation: zm-voice-pulse 0.7s ease-in-out infinite;
+}
+
+.zm-voice-state[data-state='counting'] {
+  background: var(--accent-color);
+  color: var(--accent-contrast);
+}
+
+.zm-pad__hint[data-state='analyzing'] {
+  color: var(--accent-color);
+  font-weight: 700;
+}
+
+.zm-pad__hint[data-state='analyzing']::after {
+  content: '';
+  display: inline-block;
+  width: 1.2em;
+  text-align: left;
+  animation: zm-dots 1.2s steps(4, end) infinite;
+}
+
+.zm-pad__hint[data-state='counting'] {
+  color: var(--accent-color);
+  font-weight: 700;
+}
+
+.zm-pad.is-analyzing {
+  animation: zm-analyze 1.4s ease-in-out infinite;
+}
+
+@keyframes zm-analyze {
+  0%, 100% { box-shadow: var(--counter-shadow), inset 0 0 0 1px var(--border-color), 0 0 0 0 var(--accent-soft-hover); }
+  50% { box-shadow: var(--counter-shadow), inset 0 0 0 1px var(--border-color), 0 0 0 14px transparent; }
+}
+
 .zm-voice {
   width: 100%;
   display: flex;
