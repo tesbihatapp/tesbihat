@@ -4595,18 +4595,6 @@ body.cevsen-settings-open {
   color: var(--accent-contrast);
 }
 
-.zm-voice__relearn {
-  align-self: center;
-  min-height: 34px;
-  padding: 0.25rem 0.8rem;
-  border-radius: 999px;
-  color: var(--accent-color);
-  font-size: 0.82rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .zm-voice__help {
   margin: 0;
   font-size: 0.8rem;
