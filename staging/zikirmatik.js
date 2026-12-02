@@ -208,7 +208,7 @@
   const RHYTHM_WINDOW = 200; // 4 sn
   const RHYTHM_MIN_LAG = 25; // 0,5 sn
   const RHYTHM_MAX_LAG = 125; // 2,5 sn
-  const RUN_END_SILENCE_MS = 1500; // bu kadar sessizlik okumayı bitirir
+  const RUN_END_SILENCE_MS = 900; // bu kadar sessizlik okumayı bitirir
   const TALK_SPLIT_CHECKS = 15; // ~1,5 sn ritimsiz ses = araya giren konuşma
   const MIN_LEVEL = 0.003;
   const FP_BANDS = 16;
@@ -364,7 +364,8 @@
         best = Math.max(best, dot / Math.sqrt(normA * normB));
       }
     }
-    return best < 0 ? 0 : best;
+    // Son tekrar çoğunlukla sessizse (okuma bitiyor) karar verilemez.
+    return best === -1 ? null : Math.max(0, best);
   }
 
   /**
@@ -385,7 +386,7 @@
     function startRun(timeMs, afterTalk = false) {
       run = {
         start: timeMs, end: timeMs, dhikr: false, period: null, counted: 0, weak: 0,
-        progress: 0, progressAt: timeMs, afterTalk, verified: false,
+        progress: 0, progressAt: timeMs, afterTalk, verified: false, lastResume: null,
       };
       frames = [];
       flags = [];
@@ -450,6 +451,8 @@
           if (!run || timeMs - run.end > RUN_END_SILENCE_MS) {
             added += finishRun();
             startRun(timeMs);
+          } else if (timeMs - run.end > 500) {
+            run.lastResume = timeMs;
           }
           run.end = timeMs;
         } else if (run && timeMs - run.end > RUN_END_SILENCE_MS) {
@@ -476,7 +479,21 @@
           run.period = lag * FRAME_MS;
           // Ritim yakalanana kadar okunanları da say. Konuşmadan sonra başlayan
           // okumada başlangıç belirsiz: yalnızca ritmin görüldüğü iki tekrarı al.
-          const from = run.afterTalk ? Math.max(run.start, run.end - 2 * run.period) : run.start;
+          let from = run.start;
+          if (run.afterTalk) {
+            // Konuşmadan sonra: son nefes arasından beri okunan kısım ritimliyse
+            // oradan başla; değilse yalnızca ritmin görüldüğü iki tekrarı al.
+            from = Math.max(run.start, run.end - 2 * run.period);
+            if (run.lastResume && run.lastResume < from) {
+              const sinceResume = Math.ceil((run.end - run.lastResume) / FRAME_MS);
+              if (sinceResume <= frames.length) {
+                const tail = findRepetition(frames.slice(-sinceResume), flags.slice(-sinceResume));
+                if (tail.lag && tail.strength >= profile.startStrength) {
+                  from = run.lastResume;
+                }
+              }
+            }
+          }
           run.progressAt = from;
           if (onEvent) {
             onEvent('rhythm', { strength, periodMs: lag * FRAME_MS });
@@ -501,7 +518,11 @@
               return added;
             }
             const similarity = lastCycleSimilarity(frames, flags, Math.round(run.period / FRAME_MS));
-            if (similarity === null || similarity >= profile.keepStrength) {
+            if (similarity === null) {
+              // Okuma bitiyor olabilir; bu zikir okuma bitince tamamlanır.
+              return added;
+            }
+            if (similarity >= profile.keepStrength) {
               added += live - run.counted;
               run.counted = live;
               run.weak = 0;
