@@ -47,6 +47,32 @@
       haptic: 'Titreşim',
       sound: 'Ses',
       keepAwake: 'Ekran açık',
+      voiceStart: 'Sesle say',
+      voiceStop: 'Sesle saymayı durdur',
+      voiceListening: 'Dinleniyor. Her zikirden sonra kısa bir nefes arası verin.',
+      voiceSensitivity: 'Hassasiyet',
+      voiceLow: 'Düşük',
+      voiceMedium: 'Orta',
+      voiceHigh: 'Yüksek',
+      voiceHelp: 'Her zikrin sesi ve süresi bir kez öğrenilir; sonra ara vermeden okuduğunuzda da sayılır, araya giren başka konuşmalar sayılmaz. Ses telefondan dışarı çıkmaz. Ekran açık kalmalı.',
+      voiceDenied: 'Mikrofon izni verilmedi. Tarayıcı ayarlarından mikrofon iznini açıp tekrar deneyin.',
+      voiceUnsupported: 'Bu tarayıcı mikrofonu desteklemiyor.',
+      voiceError: 'Mikrofon başlatılamadı.',
+      voiceLevel: 'Ses seviyesi',
+      voiceLearning: 'Sesinizi ve zikrin süresini öğreniyorum: ilk {n} zikirde kısa bir ara verin ({done}/{n}).',
+      voiceLearned: 'Öğrendim. Artık ara vermeden okuyabilirsiniz.',
+      voiceReady: 'Dinleniyor. Ara vermeden okuyabilirsiniz.',
+      voiceRelearn: 'Yeniden öğret',
+      voicePause: 'Duraklat',
+      voiceInfoLabel: 'Hassasiyet nedir?',
+      voiceInfoIntro: 'Hassasiyet, ne kadar alçak ve kısa bir sesin sayılmaya aday olacağını belirler.',
+      voiceInfoLow: 'Düşük: Gürültülü ortamlar için ya da fazladan sayıyorsa. Ses, arka plandan 4 kat yüksek olmalı; zikirler arasında 0,4 sn ara aranır.',
+      voiceInfoMedium: 'Orta: Çoğu durumda yeterli. Ses arka plandan 3 kat yüksek olmalı; 0,3 sn ara aranır.',
+      voiceInfoHigh: 'Yüksek: Alçak sesle ya da hızlı okuyorsanız. Ses arka plandan 2 kat yüksek yeter, 0,2 sn ara aranır; ufak sesleri de yakalayabilir.',
+      voiceInfoNote: 'Sesin zikir olup olmadığına hassasiyet değil, ilk 3 zikirde öğrenilen ses parmak izi karar verir.',
+      voiceResume: 'Devam et',
+      voicePaused: 'Duraklatıldı. Konuşmanız sayılmıyor.',
+      voiceRejected: 'Zikre benzemeyen bir ses duyuldu, sayılmadı.',
       statsTitle: 'Sayım özeti',
       today: 'Bugün',
       lifetime: 'Toplam',
@@ -94,6 +120,32 @@
       haptic: 'Vibration',
       sound: 'Sound',
       keepAwake: 'Keep screen on',
+      voiceStart: 'Count by voice',
+      voiceStop: 'Stop voice counting',
+      voiceListening: 'Listening. Leave a short breath between each dhikr.',
+      voiceSensitivity: 'Sensitivity',
+      voiceLow: 'Low',
+      voiceMedium: 'Medium',
+      voiceHigh: 'High',
+      voiceHelp: 'The sound and length of each dhikr are learned once; after that it counts even when you recite without pausing, and other talk is ignored. Audio never leaves the phone. Keep the screen on.',
+      voiceDenied: 'Microphone permission was not granted. Allow the microphone in the browser settings and try again.',
+      voiceUnsupported: 'This browser does not support the microphone.',
+      voiceError: 'The microphone could not be started.',
+      voiceLevel: 'Sound level',
+      voiceLearning: 'Learning how long this dhikr takes: pause briefly after the first {n} ({done}/{n}).',
+      voiceLearned: 'Got it. You can now recite without pausing.',
+      voiceReady: 'Listening. You can recite without pausing.',
+      voiceRelearn: 'Learn again',
+      voicePause: 'Pause',
+      voiceInfoLabel: 'What is sensitivity?',
+      voiceInfoIntro: 'Sensitivity decides how quiet and how short a sound can be and still be considered.',
+      voiceInfoLow: 'Low: for noisy rooms or when it counts too many. The voice must be 4× the background; a 0.4 s pause separates dhikr.',
+      voiceInfoMedium: 'Medium: fine for most cases. 3× the background; a 0.3 s pause.',
+      voiceInfoHigh: 'High: for soft or fast recitation. 2× the background is enough, a 0.2 s pause; may also pick up small noises.',
+      voiceInfoNote: 'Whether a sound is the dhikr is decided by the fingerprint learned from the first 3 recitations, not by sensitivity.',
+      voiceResume: 'Resume',
+      voicePaused: 'Paused. Talking is not counted.',
+      voiceRejected: 'Heard something that is not the dhikr; not counted.',
       statsTitle: 'Summary',
       today: 'Today',
       lifetime: 'All time',
@@ -144,6 +196,265 @@
   ];
 
   const DEFAULT_PRESET_ID = PRESETS[0].id;
+
+  /* Sesle sayma: kelime tanımadan, her söylenişi (ses patlamasını) sayar.
+     onRatio: konuşmanın ortam gürültüsünün kaç katı olması gerektiği,
+     gapMs: iki zikri ayıran sessizlik, minUtterMs: sayılacak en kısa ses. */
+  const VOICE_PROFILES = {
+    low: { onRatio: 4, minLevel: 0.03, gapMs: 380, minUtterMs: 320 },
+    medium: { onRatio: 3, minLevel: 0.02, gapMs: 300, minUtterMs: 250 },
+    high: { onRatio: 2.2, minLevel: 0.012, gapMs: 230, minUtterMs: 180 },
+  };
+
+  /**
+   * Ses seviyesinden (RMS, 0-1) zikir sayan durum makinesi.
+   * - Aralarda sessizlik varsa her ses bloğu bir zikirdir.
+   * - Zikrin süresi (unitMs) öğrenildiyse, ara vermeden okunan uzun bir ses
+   *   bloğu da süresine bölünerek sayılır; sayı okurken canlı artar.
+   * process(level, timeMs) o anda sayılmaya aday zaman aralıklarını
+   * ([{ start, end }], çoğunlukla boş) döner; bunlar ses parmak iziyle doğrulanır.
+   * Saf fonksiyon: testlerde yapay sinyalle denenir.
+   */
+  function createUtteranceDetector(profileName, options = {}) {
+    const profile = VOICE_PROFILES[profileName] || VOICE_PROFILES.medium;
+    let unitMs = Number.isFinite(options.unitMs) ? options.unitMs : null;
+    const onSegment = typeof options.onSegment === 'function' ? options.onSegment : null;
+    // align(start, minEnd, maxEnd): zikrin gerçek bitişini sesten bulur (parmak izine en çok
+    // benzeyen bitiş). Yoksa öğrenilen süre kullanılır.
+    const align = typeof options.align === 'function' ? options.align : null;
+    let noise = 0.005;
+    let speaking = false;
+    let startMs = 0;
+    let lastLoudMs = 0;
+    let aboveSinceMs = null;
+    let liveCount = 0;
+    let countedUntil = 0;
+    return {
+      get noise() {
+        return noise;
+      },
+      get speaking() {
+        return speaking;
+      },
+      get unitMs() {
+        return unitMs;
+      },
+      setUnit(ms) {
+        unitMs = Number.isFinite(ms) && ms > 0 ? ms : null;
+      },
+      threshold() {
+        return Math.max(noise * profile.onRatio, profile.minLevel);
+      },
+      process(level, timeMs) {
+        const onThreshold = Math.max(noise * profile.onRatio, profile.minLevel);
+        const offThreshold = onThreshold * 0.6;
+        if (!speaking) {
+          // Sessizken ortam gürültüsünü yavaşça öğren.
+          if (level < onThreshold) {
+            noise = noise * 0.97 + level * 0.03;
+            aboveSinceMs = null;
+            return [];
+          }
+          if (aboveSinceMs === null) {
+            aboveSinceMs = timeMs;
+          }
+          // Tıkırtı gibi çok kısa sesleri atla: 60 ms boyunca eşik üstünde kalmalı.
+          if (timeMs - aboveSinceMs >= 60) {
+            speaking = true;
+            startMs = aboveSinceMs;
+            lastLoudMs = timeMs;
+            liveCount = 0;
+            countedUntil = startMs;
+          }
+          return [];
+        }
+        if (level >= offThreshold) {
+          lastLoudMs = timeMs;
+          // Ara vermeden okunurken: her zikir süresi dolduğunda bir say.
+          // %15 pay, bir zikri erken saymamak için; eksik kalan sonda tamamlanır.
+          if (unitMs && timeMs - countedUntil >= unitMs * 1.3) {
+            let end = countedUntil + unitMs;
+            if (align) {
+              const aligned = align(countedUntil, countedUntil + unitMs * 0.8, countedUntil + unitMs * 1.25);
+              if (Number.isFinite(aligned)) {
+                end = aligned;
+              }
+            }
+            liveCount += 1;
+            const span = { start: countedUntil, end };
+            countedUntil = end;
+            return [span];
+          }
+          return [];
+        }
+        if (timeMs - lastLoudMs >= profile.gapMs) {
+          speaking = false;
+          aboveSinceMs = null;
+          const duration = lastLoudMs - startMs;
+          if (duration < profile.minUtterMs) {
+            return [];
+          }
+          let extra;
+          if (!unitMs) {
+            extra = 1;
+          } else {
+            // Bu okuyuştaki gerçek tempo: canlı sayılan zikirlerin ortalama süresi.
+            const period = liveCount > 0 ? (countedUntil - startMs) / liveCount : unitMs;
+            const rest = lastLoudMs - countedUntil;
+            extra = rest < period * 0.55 ? 0 : Math.max(1, Math.round(rest / period));
+          }
+          const spans = [];
+          if (extra > 0) {
+            const step = (lastLoudMs - countedUntil) / extra;
+            for (let i = 0; i < extra; i += 1) {
+              spans.push({ start: countedUntil + i * step, end: countedUntil + (i + 1) * step });
+            }
+          }
+          if (onSegment) {
+            onSegment(duration, liveCount + extra, { start: startMs, end: lastLoudMs });
+          }
+          return spans;
+        }
+        return [];
+      },
+    };
+  }
+
+  const VOICE_CALIBRATION_SAMPLES = 3;
+
+  /* Ses parmak izi: her 20 ms'de 150-4000 Hz arası 16 bandın enerjisi
+     (dB). Bir zikrin parmak izi bu karelerin 32 parçaya sıkıştırılmış
+     hâlidir. Aynı kişinin aynı zikri birbirine çok benzer; araya giren
+     sohbetin hece düzeni ve tınısı farklıdır. Karşılaştırma DTW ile
+     (konuşma hızındaki küçük farkları esneterek) yapılır. */
+  const FP_BANDS = 16;
+  const FP_FRAMES = 32;
+  const FP_MIN_HZ = 150;
+  const FP_MAX_HZ = 4000;
+
+  function bandEdges(sampleRate, binCount) {
+    const edges = [];
+    const hzPerBin = sampleRate / 2 / binCount;
+    for (let i = 0; i <= FP_BANDS; i += 1) {
+      const hz = FP_MIN_HZ * (FP_MAX_HZ / FP_MIN_HZ) ** (i / FP_BANDS);
+      edges.push(Math.min(binCount - 1, Math.max(1, Math.round(hz / hzPerBin))));
+    }
+    return edges;
+  }
+
+  /** Frekans dizisinden (dB) tek karelik özellik vektörü; tını şekli için ortalaması çıkarılır. */
+  function frameFeatures(spectrum, edges) {
+    const bands = new Array(FP_BANDS);
+    let mean = 0;
+    for (let b = 0; b < FP_BANDS; b += 1) {
+      const from = edges[b];
+      const to = Math.max(from + 1, edges[b + 1]);
+      let sum = 0;
+      for (let k = from; k < to; k += 1) {
+        sum += Math.max(-120, spectrum[k]);
+      }
+      bands[b] = sum / (to - from);
+      mean += bands[b];
+    }
+    mean /= FP_BANDS;
+    return bands.map((value) => value - mean);
+  }
+
+  /** Kareleri sabit uzunlukta (FP_FRAMES) bir parmak izine sıkıştırır. */
+  function makeFingerprint(frames) {
+    if (!frames || frames.length < 4) {
+      return null;
+    }
+    const out = [];
+    for (let i = 0; i < FP_FRAMES; i += 1) {
+      const from = Math.floor((i * frames.length) / FP_FRAMES);
+      const to = Math.max(from + 1, Math.floor(((i + 1) * frames.length) / FP_FRAMES));
+      const avg = new Array(FP_BANDS).fill(0);
+      for (let k = from; k < to; k += 1) {
+        for (let b = 0; b < FP_BANDS; b += 1) {
+          avg[b] += frames[k][b] / (to - from);
+        }
+      }
+      out.push(avg);
+    }
+    // Mikrofon ve ortamın sabit renklenmesini at: her bandın ortalamasını çıkar.
+    for (let b = 0; b < FP_BANDS; b += 1) {
+      const mean = out.reduce((sum, row) => sum + row[b], 0) / FP_FRAMES;
+      out.forEach((row) => {
+        row[b] = Math.round((row[b] - mean) * 10) / 10;
+      });
+    }
+    return out;
+  }
+
+  /** İki parmak izi arasındaki DTW uzaklığı (kare başına ortalama). */
+  function fingerprintDistance(a, b) {
+    const n = a.length;
+    const m = b.length;
+    const band = 6;
+    const cost = (x, y) => {
+      let sum = 0;
+      for (let k = 0; k < FP_BANDS; k += 1) {
+        const d = x[k] - y[k];
+        sum += d * d;
+      }
+      return Math.sqrt(sum / FP_BANDS);
+    };
+    const INF = Number.POSITIVE_INFINITY;
+    let prev = new Array(m + 1).fill(INF);
+    prev[0] = 0;
+    for (let i = 1; i <= n; i += 1) {
+      const row = new Array(m + 1).fill(INF);
+      for (let j = Math.max(1, i - band); j <= Math.min(m, i + band); j += 1) {
+        row[j] = cost(a[i - 1], b[j - 1]) + Math.min(prev[j], row[j - 1], prev[j - 1]);
+      }
+      prev = row;
+    }
+    return prev[m] / (n + m);
+  }
+
+  /** Öğrenme örneklerinden kabul eşiği: örneklerin birbirine uzaklığının biraz üstü. */
+  function fingerprintThreshold(templates) {
+    const distances = [];
+    for (let i = 0; i < templates.length; i += 1) {
+      for (let j = i + 1; j < templates.length; j += 1) {
+        distances.push(fingerprintDistance(templates[i], templates[j]));
+      }
+    }
+    const base = distances.length ? distances.reduce((sum, d) => sum + d, 0) / distances.length : 2;
+    return Math.round((base * 1.6 + 0.6) * 100) / 100;
+  }
+
+  function matchesFingerprint(model, fingerprint) {
+    if (!model || !Array.isArray(model.templates) || !model.templates.length || !fingerprint) {
+      return true;
+    }
+    const best = Math.min(...model.templates.map((template) => fingerprintDistance(template, fingerprint)));
+    return best <= model.threshold;
+  }
+
+  const voice = {
+    active: false,
+    starting: false,
+    stream: null,
+    context: null,
+    analyser: null,
+    timer: null,
+    detector: null,
+    buffer: null,
+    key: null,
+    samples: [],
+    paused: false,
+    spectrum: null,
+    edges: null,
+    frames: [],
+    rejected: 0,
+    lastAccepted: 0,
+    statusTimer: null,
+    period: null,
+  };
+
+  let pendingVoiceStart = false;
 
   let ui = null;
   let audioContext = null;
@@ -229,7 +540,7 @@
       activeId: DEFAULT_PRESET_ID,
       sessions: {},
       custom: [],
-      settings: { haptic: true, sound: false, keepAwake: false },
+      settings: { haptic: true, sound: false, keepAwake: false, voiceSensitivity: 'medium', voiceModels: {} },
       history: {},
       lifetime: 0,
     };
@@ -257,6 +568,30 @@
         return true;
       })
       .slice(0, MAX_CUSTOM);
+  }
+
+  function sanitiseVoiceModels(models) {
+    const clean = {};
+    if (!models || typeof models !== 'object') {
+      return clean;
+    }
+    Object.entries(models).forEach(([key, model]) => {
+      if (!model || typeof model !== 'object') {
+        return;
+      }
+      const unit = Number(model.unit);
+      const threshold = Number(model.threshold);
+      const templates = Array.isArray(model.templates)
+        ? model.templates
+          .filter((tpl) => Array.isArray(tpl) && tpl.length === FP_FRAMES
+            && tpl.every((row) => Array.isArray(row) && row.length === FP_BANDS && row.every(Number.isFinite)))
+          .slice(0, 5)
+        : [];
+      if (Number.isFinite(unit) && unit >= 250 && unit <= 8000 && Number.isFinite(threshold) && templates.length) {
+        clean[key] = { unit: Math.round(unit), threshold, templates };
+      }
+    });
+    return clean;
   }
 
   function loadData() {
@@ -289,6 +624,8 @@
         data.settings.haptic = parsed.settings.haptic !== false;
         data.settings.sound = parsed.settings.sound === true;
         data.settings.keepAwake = parsed.settings.keepAwake === true;
+        data.settings.voiceSensitivity = VOICE_PROFILES[parsed.settings.voiceSensitivity] ? parsed.settings.voiceSensitivity : 'medium';
+        data.settings.voiceModels = sanitiseVoiceModels(parsed.settings.voiceModels);
       }
       if (parsed.history && typeof parsed.history === 'object') {
         Object.entries(parsed.history).forEach(([key, value]) => {
@@ -450,7 +787,7 @@
   }
 
   function playTone(type) {
-    if (!ui || !ui.data.settings.sound) {
+    if (!ui || !ui.data.settings.sound || voice.active) {
       return;
     }
     try {
@@ -493,7 +830,7 @@
     if (!supportsWakeLock()) {
       return;
     }
-    const wanted = Boolean(ui && ui.data.settings.keepAwake && document.visibilityState === 'visible');
+    const wanted = Boolean(ui && (ui.data.settings.keepAwake || voice.active) && document.visibilityState === 'visible');
     try {
       if (wanted && !wakeLock) {
         wakeLock = await navigator.wakeLock.request('screen');
@@ -748,6 +1085,417 @@
     return typeof global.matchMedia === 'function' && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
+  /* -------------------------------------------------------------- voice */
+
+  function supportsMicrophone() {
+    return typeof navigator !== 'undefined' && navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function'
+      && Boolean(global.AudioContext || global.webkitAudioContext);
+  }
+
+  function setVoiceStatus(message, isError) {
+    if (!ui || !ui.voiceStatus) {
+      return;
+    }
+    ui.voiceStatus.textContent = message || '';
+    ui.voiceStatus.classList.toggle('is-error', Boolean(isError));
+  }
+
+  function updateVoiceUI() {
+    if (!ui || !ui.voiceButton) {
+      return;
+    }
+    ui.voiceButton.classList.toggle('is-on', voice.active);
+    ui.voiceButton.setAttribute('aria-pressed', voice.active ? 'true' : 'false');
+    ui.voiceButton.querySelector('[data-voice-label]').textContent = voice.active ? t('voiceStop') : t('voiceStart');
+    ui.voicePanel.hidden = !voice.active;
+    if (ui.voicePause) {
+      ui.voicePause.textContent = voice.paused ? `▶ ${t('voiceResume')}` : `⏸ ${t('voicePause')}`;
+      ui.voicePause.classList.toggle('is-paused', voice.paused);
+      ui.voicePause.setAttribute('aria-pressed', voice.paused ? 'true' : 'false');
+    }
+    ui.voiceSensitivity.querySelectorAll('button').forEach((button) => {
+      const on = button.dataset.level === ui.data.settings.voiceSensitivity;
+      button.classList.toggle('is-on', on);
+      button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (ui.hero) {
+      ui.hero.classList.toggle('is-listening', voice.active);
+    }
+  }
+
+  function readLevel() {
+    const buffer = voice.buffer;
+    voice.analyser.getFloatTimeDomainData(buffer);
+    let sum = 0;
+    for (let i = 0; i < buffer.length; i += 1) {
+      sum += buffer[i] * buffer[i];
+    }
+    return Math.sqrt(sum / buffer.length);
+  }
+
+  /** Son ~20 saniyenin ses parmak izi karelerini zamanla birlikte tutar. */
+  function recordFeatureFrame(now) {
+    voice.analyser.getFloatFrequencyData(voice.spectrum);
+    voice.frames.push({ t: now, f: frameFeatures(voice.spectrum, voice.edges) });
+    if (voice.frames.length > 1000) {
+      voice.frames.splice(0, voice.frames.length - 1000);
+    }
+  }
+
+  function fingerprintBetween(start, end) {
+    const frames = voice.frames.filter((frame) => frame.t >= start && frame.t <= end).map((frame) => frame.f);
+    return makeFingerprint(frames);
+  }
+
+  /** Ara vermeden okurken zikrin bittiği anı, parmak izine en çok benzeyen bitişle bulur. */
+  function alignToFingerprint(start, minEnd, maxEnd) {
+    const model = currentModel();
+    if (!model) {
+      return null;
+    }
+    let bestEnd = null;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    // Beklenen süre: bu okuyuşta şimdiye kadarki tempo, yoksa öğrenilen süre.
+    const expected = voice.period || model.unit;
+    for (let end = minEnd; end <= maxEnd; end += 30) {
+      const fingerprint = fingerprintBetween(start, end);
+      if (!fingerprint) {
+        continue;
+      }
+      // Öğrenilen süreden sapmaya küçük bir ceza: belirsiz seste süre esas alınsın.
+      const deviation = Math.abs(end - start - expected) / expected;
+      const distance = Math.min(...model.templates.map((template) => fingerprintDistance(template, fingerprint))) + deviation;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestEnd = end;
+      }
+    }
+    if (bestEnd !== null) {
+      voice.period = Math.round(expected * 0.6 + (bestEnd - start) * 0.4);
+    }
+    return bestEnd;
+  }
+
+  /** Öğrenilen süre ve parmak izi zikre (sıralı tesbihte adıma) özeldir. */
+  function currentVoiceKey() {
+    const preset = findPreset(ui.data, ui.data.activeId);
+    if (isSequence(preset)) {
+      const session = getSession(ui.data, preset);
+      const view = computeView(preset, session);
+      // Adım bittiyse sıradaki dokunuş bir sonraki adımı sayar.
+      const step = view.stepDone && view.nextStep ? view.stepIndex + 1 : view.stepIndex;
+      return `${preset.id}:${step}`;
+    }
+    return preset.id;
+  }
+
+  function currentModel() {
+    return voice.key ? ui.data.settings.voiceModels[voice.key] || null : null;
+  }
+
+  function showVoiceProgress() {
+    if (!voice.detector) {
+      return;
+    }
+    if (voice.paused) {
+      setVoiceStatus(t('voicePaused'));
+    } else if (currentModel()) {
+      setVoiceStatus(t('voiceReady'));
+    } else {
+      setVoiceStatus(t('voiceLearning', { n: VOICE_CALIBRATION_SAMPLES, done: voice.samples.length }));
+    }
+  }
+
+  function syncVoiceKey() {
+    const key = currentVoiceKey();
+    if (key === voice.key) {
+      return;
+    }
+    voice.key = key;
+    voice.samples = [];
+    const model = currentModel();
+    voice.detector.setUnit(model ? model.unit : null);
+    showVoiceProgress();
+  }
+
+  /** Bir ses bloğu bittiğinde: öğrenme sırasında örnek toplar, sonra süreyi uyarlar. */
+  function handleVoiceSegment(duration, counted, span) {
+    if (!ui || !voice.detector) {
+      return;
+    }
+    voice.period = null;
+    const models = ui.data.settings.voiceModels;
+    const model = currentModel();
+    if (!model) {
+      const fingerprint = fingerprintBetween(span.start, span.end);
+      if (!fingerprint) {
+        return;
+      }
+      voice.samples.push({ duration, fingerprint });
+      if (voice.samples.length >= VOICE_CALIBRATION_SAMPLES) {
+        const durations = voice.samples.map((sample) => sample.duration).sort((x, y) => x - y);
+        const templates = voice.samples.map((sample) => sample.fingerprint);
+        models[voice.key] = {
+          unit: Math.round(durations[Math.floor(durations.length / 2)]),
+          threshold: fingerprintThreshold(templates),
+          templates,
+        };
+        voice.detector.setUnit(models[voice.key].unit);
+        voice.samples = [];
+        saveData();
+        setVoiceStatus(t('voiceLearned'));
+        return;
+      }
+      showVoiceProgress();
+      return;
+    }
+    // Okuma hızı zamanla değişir: süreyi yavaşça güncelle (yalnız kabul edilen bloklarda).
+    if (counted >= 1 && counted <= 4 && voice.lastAccepted >= counted) {
+      const next = Math.round(model.unit * 0.8 + (duration / counted) * 0.2);
+      if (next >= 250 && next <= 8000) {
+        model.unit = next;
+        voice.detector.setUnit(next);
+        saveData();
+      }
+    }
+  }
+
+  function relearnVoice() {
+    if (!ui) {
+      return;
+    }
+    const key = currentVoiceKey();
+    delete ui.data.settings.voiceModels[key];
+    saveData();
+    if (voice.detector) {
+      voice.key = key;
+      voice.samples = [];
+      voice.detector.setUnit(null);
+      showVoiceProgress();
+    }
+  }
+
+  function toggleVoicePause() {
+    if (!voice.active) {
+      return;
+    }
+    voice.paused = !voice.paused;
+    if (!voice.paused) {
+      // Duraklatma sırasında yarım kalan sesi sayma: dedektörü sıfırla.
+      const model = currentModel();
+      voice.detector = createUtteranceDetector(ui.data.settings.voiceSensitivity, {
+        unitMs: model ? model.unit : null,
+        onSegment: handleVoiceSegment,
+        align: alignToFingerprint,
+      });
+      voice.samples = [];
+    }
+    updateVoiceUI();
+    showVoiceProgress();
+  }
+
+  function voiceTick() {
+    if (!voice.active || !ui) {
+      return;
+    }
+    const now = global.performance && typeof global.performance.now === 'function' ? global.performance.now() : Date.now();
+    const level = readLevel();
+    if (ui.voiceMeter) {
+      const ratio = voice.paused ? 0 : Math.min(1, level / (voice.detector.threshold() * 2));
+      ui.voiceMeter.style.transform = `scaleX(${ratio.toFixed(3)})`;
+      ui.voiceMeter.classList.toggle('is-speaking', !voice.paused && voice.detector.speaking);
+    }
+    if (voice.paused) {
+      return;
+    }
+    if (!voice.detector.speaking) {
+      syncVoiceKey();
+    }
+    recordFeatureFrame(now);
+    const spans = voice.detector.process(level, now);
+    if (!spans.length) {
+      return;
+    }
+    const model = currentModel();
+    let accepted = 0;
+    spans.forEach((span) => {
+      if (global.__ZM_DEBUG && model) {
+        const fp = fingerprintBetween(span.start, span.end);
+        global.__ZM_DEBUG.push({
+          t: Math.round(span.start), len: Math.round(span.end - span.start), unit: model.unit, threshold: model.threshold,
+          best: fp ? Math.min(...model.templates.map((tpl) => fingerprintDistance(tpl, fp))) : null,
+        });
+      }
+      // Öğrenme bitmeden her blok sayılır; sonra parmak izi tutanlar sayılır.
+      if (!model || matchesFingerprint(model, fingerprintBetween(span.start, span.end))) {
+        accepted += 1;
+        increment();
+      }
+    });
+    voice.lastAccepted = accepted;
+    if (accepted < spans.length && model) {
+      voice.rejected += spans.length - accepted;
+      setVoiceStatus(t('voiceRejected'));
+      clearTimeout(voice.statusTimer);
+      voice.statusTimer = setTimeout(showVoiceProgress, 2500);
+    }
+  }
+
+  async function startVoice() {
+    if (!ui || voice.active || voice.starting) {
+      return;
+    }
+    if (!supportsMicrophone()) {
+      setVoiceStatus(t('voiceUnsupported'), true);
+      return;
+    }
+    voice.starting = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false },
+      });
+      if (!ui) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      const AudioCtx = global.AudioContext || global.webkitAudioContext;
+      const context = new AudioCtx();
+      if (context.state === 'suspended') {
+        await context.resume();
+      }
+      const source = context.createMediaStreamSource(stream);
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0;
+      source.connect(analyser);
+      Object.assign(voice, {
+        active: true,
+        paused: false,
+        stream,
+        context,
+        analyser,
+        buffer: new Float32Array(analyser.fftSize),
+        spectrum: new Float32Array(analyser.frequencyBinCount),
+        edges: bandEdges(context.sampleRate, analyser.frequencyBinCount),
+        frames: [],
+        detector: createUtteranceDetector(ui.data.settings.voiceSensitivity, { onSegment: handleVoiceSegment, align: alignToFingerprint }),
+        key: null,
+        samples: [],
+        rejected: 0,
+        lastAccepted: 0,
+      });
+      syncVoiceKey();
+      voice.timer = setInterval(voiceTick, 20);
+      syncWakeLock();
+    } catch (error) {
+      const denied = error && (error.name === 'NotAllowedError' || error.name === 'SecurityError');
+      setVoiceStatus(denied ? t('voiceDenied') : t('voiceError'), true);
+    } finally {
+      voice.starting = false;
+      updateVoiceUI();
+    }
+  }
+
+  function stopVoice() {
+    clearInterval(voice.timer);
+    clearTimeout(voice.statusTimer);
+    if (voice.stream) {
+      voice.stream.getTracks().forEach((track) => track.stop());
+    }
+    if (voice.context) {
+      voice.context.close().catch(() => {});
+    }
+    Object.assign(voice, {
+      active: false, paused: false, stream: null, context: null, analyser: null, timer: null,
+      detector: null, buffer: null, spectrum: null, frames: [], key: null, samples: [],
+    });
+    if (ui) {
+      setVoiceStatus('');
+      updateVoiceUI();
+      syncWakeLock();
+    }
+  }
+
+  function setVoiceSensitivity(level) {
+    if (!ui || !VOICE_PROFILES[level]) {
+      return;
+    }
+    ui.data.settings.voiceSensitivity = level;
+    saveData();
+    if (voice.active) {
+      const model = currentModel();
+      voice.detector = createUtteranceDetector(level, { unitMs: model ? model.unit : null, onSegment: handleVoiceSegment, align: alignToFingerprint });
+    }
+    updateVoiceUI();
+  }
+
+  function buildVoice() {
+    const wrap = el('div', 'zm-voice');
+    if (!supportsMicrophone()) {
+      return { wrap, button: null };
+    }
+    const button = el('button', 'zm-voice__toggle');
+    button.type = 'button';
+    const icon = el('span', 'zm-voice__icon', '🎙️');
+    icon.setAttribute('aria-hidden', 'true');
+    const label = el('span', '', t('voiceStart'));
+    label.dataset.voiceLabel = 'true';
+    button.append(icon, label);
+    button.addEventListener('click', () => (voice.active ? stopVoice() : startVoice()));
+
+    const panel = el('div', 'zm-voice__panel');
+    panel.hidden = true;
+    const meterTrack = el('div', 'zm-voice__meter');
+    meterTrack.setAttribute('role', 'img');
+    meterTrack.setAttribute('aria-label', t('voiceLevel'));
+    const meter = el('span', 'zm-voice__meter-fill');
+    meterTrack.append(meter);
+    const sensitivityRow = el('div', 'zm-voice__sensitivity');
+    const labelWrap = el('span', 'zm-voice__sensitivity-label');
+    labelWrap.append(document.createTextNode(t('voiceSensitivity')));
+    const infoButton = el('button', 'zm-voice__info', 'ⓘ');
+    infoButton.type = 'button';
+    infoButton.setAttribute('aria-label', t('voiceInfoLabel'));
+    infoButton.setAttribute('aria-expanded', 'false');
+    labelWrap.append(infoButton);
+    sensitivityRow.append(labelWrap);
+    const info = el('div', 'zm-voice__info-panel');
+    info.hidden = true;
+    info.id = 'zm-voice-info';
+    infoButton.setAttribute('aria-controls', info.id);
+    info.append(el('p', '', t('voiceInfoIntro')));
+    const list = el('ul');
+    ['voiceInfoLow', 'voiceInfoMedium', 'voiceInfoHigh'].forEach((key) => list.append(el('li', '', t(key))));
+    info.append(list, el('p', 'muted', t('voiceInfoNote')));
+    infoButton.addEventListener('click', () => {
+      info.hidden = !info.hidden;
+      infoButton.setAttribute('aria-expanded', info.hidden ? 'false' : 'true');
+    });
+    const options = el('div', 'zm-voice__levels');
+    [['low', 'voiceLow'], ['medium', 'voiceMedium'], ['high', 'voiceHigh']].forEach(([level, key]) => {
+      const option = el('button', 'zm-voice__level', t(key));
+      option.type = 'button';
+      option.dataset.level = level;
+      option.addEventListener('click', () => setVoiceSensitivity(level));
+      options.append(option);
+    });
+    sensitivityRow.append(options);
+    const pause = el('button', 'zm-voice__pause');
+    pause.type = 'button';
+    pause.addEventListener('click', toggleVoicePause);
+    const relearn = el('button', 'zm-voice__relearn', t('voiceRelearn'));
+    relearn.type = 'button';
+    relearn.addEventListener('click', relearnVoice);
+    panel.append(meterTrack, pause, sensitivityRow, info, relearn, el('p', 'zm-voice__help muted', t('voiceHelp')));
+
+    const status = el('p', 'zm-voice__status');
+    status.setAttribute('aria-live', 'polite');
+
+    wrap.append(button, panel, status);
+    Object.assign(ui, { voiceButton: button, voicePanel: panel, voiceMeter: meter, voiceSensitivity: options, voiceStatus: status, voicePause: pause });
+    return { wrap, button };
+  }
+
   /* ----------------------------------------------------------- keyboard */
 
   function handleKeydown(event) {
@@ -784,6 +1532,9 @@
   }
 
   function handleVisibility() {
+    if (document.visibilityState !== 'visible' && voice.active) {
+      stopVoice();
+    }
     syncWakeLock();
     if (document.visibilityState === 'visible') {
       updateStats();
@@ -894,7 +1645,9 @@
     const live = el('p', 'sr-only');
     live.setAttribute('aria-live', 'polite');
 
-    hero.append(header, arabic, label, padWrap, meta, finished, controls, toggles, hint, live);
+    const voiceBlock = buildVoice();
+
+    hero.append(header, arabic, label, padWrap, meta, finished, controls, voiceBlock.wrap, toggles, hint, live);
 
     Object.assign(ui, {
       hero,
@@ -1244,11 +1997,22 @@
 
     renderPresetList();
     updateToggles();
+    updateVoiceUI();
     update();
 
     document.addEventListener('keydown', handleKeydown);
     document.addEventListener('visibilitychange', handleVisibility);
     syncWakeLock();
+
+    // Ana sayfadaki "Sesli Zikirmatik" kartından gelindiyse dinlemeyi başlat
+    // (aynı dokunuş içinde olduğu için mikrofon izni sorulabilir).
+    if (pendingVoiceStart) {
+      pendingVoiceStart = false;
+      startVoice();
+      if (ui.voiceButton && typeof ui.voiceButton.scrollIntoView === 'function') {
+        ui.voiceButton.scrollIntoView({ block: 'center' });
+      }
+    }
 
     // Klavyeyle hemen sayılabilsin diye odağı sayaç düğmesine taşı.
     try {
@@ -1259,6 +2023,9 @@
   }
 
   function destroy() {
+    if (voice.active || voice.stream) {
+      stopVoice();
+    }
     document.removeEventListener('keydown', handleKeydown);
     document.removeEventListener('visibilitychange', handleVisibility);
     clearTimeout(resetTimer);
@@ -1281,7 +2048,14 @@
     render,
     destroy,
     getTodayTotal,
+    supportsVoice: supportsMicrophone,
+    requestVoiceStart() {
+      pendingVoiceStart = true;
+    },
     // Testler için
-    _internal: { computeView, computeStreak, loadData, PRESETS, STORAGE_KEY },
+    _internal: {
+      computeView, computeStreak, loadData, createUtteranceDetector, VOICE_PROFILES, PRESETS, STORAGE_KEY,
+      makeFingerprint, fingerprintDistance, fingerprintThreshold, matchesFingerprint,
+    },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

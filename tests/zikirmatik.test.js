@@ -193,3 +193,131 @@ describe('Zikirmatik streak', () => {
     expect(computeStreak({})).toBe(0);
   });
 });
+
+describe('voice counting detector', () => {
+  // 20 ms çerçevelerle yapay sinyal: [seviye, süre ms] parçaları.
+  function run(detector, segments) {
+    let time = 0;
+    let counted = 0;
+    segments.forEach(([level, duration]) => {
+      for (let elapsed = 0; elapsed < duration; elapsed += 20) {
+        counted += detector.process(level, time).length;
+        time += 20;
+      }
+    });
+    return counted;
+  }
+
+  it('counts each utterance separated by a short pause', () => {
+    const window = setup();
+    const detector = window.Zikirmatik._internal.createUtteranceDetector('medium');
+    const quiet = [0.004, 600];
+    const word = [0.12, 700];
+    const pause = [0.004, 450];
+    expect(run(detector, [quiet, word, pause, word, pause, word, pause])).toBe(3);
+  });
+
+  it('ignores clicks and very short noises', () => {
+    const window = setup();
+    const detector = window.Zikirmatik._internal.createUtteranceDetector('medium');
+    expect(run(detector, [[0.004, 600], [0.2, 40], [0.004, 500], [0.15, 120], [0.004, 500]])).toBe(0);
+  });
+
+  it('adapts to steady background noise', () => {
+    const window = setup();
+    const detector = window.Zikirmatik._internal.createUtteranceDetector('medium');
+    // Sabit fan sesi sayılmamalı, üstündeki konuşma sayılmalı.
+    expect(run(detector, [[0.015, 3000], [0.15, 600], [0.015, 500]])).toBe(1);
+  });
+});
+
+describe('voice counting without pauses', () => {
+  // Hece aralıklarında ses düşer ama zikirler arasında nefes arası yok.
+  function word(durationMs) {
+    const parts = [];
+    for (let elapsed = 0; elapsed < durationMs; elapsed += 160) {
+      parts.push([0.14, 120], [0.03, 40]);
+    }
+    return parts;
+  }
+  function run(detector, segments) {
+    let time = 0;
+    let counted = 0;
+    segments.forEach(([level, duration]) => {
+      for (let elapsed = 0; elapsed < duration; elapsed += 20) {
+        counted += detector.process(level, time).length;
+        time += 20;
+      }
+    });
+    return counted;
+  }
+
+  it('splits continuous recitation by the learned dhikr length', () => {
+    const window = setup();
+    const segments = [];
+    const detector = window.Zikirmatik._internal.createUtteranceDetector('medium', {
+      onSegment: (duration) => segments.push(duration),
+    });
+    const quiet = [0.004, 500];
+    // Öğrenme: 3 zikir, aralarında nefes.
+    const learn = [quiet, ...word(960), quiet, ...word(960), quiet, ...word(960), quiet];
+    expect(run(detector, learn)).toBe(3);
+    const sorted = segments.slice().sort((a, b) => a - b);
+    detector.setUnit(sorted[1]);
+    // Sonra 6 zikir art arda, hiç ara vermeden.
+    const continuous = [];
+    for (let i = 0; i < 6; i += 1) {
+      continuous.push(...word(960));
+    }
+    expect(run(detector, [...continuous, quiet])).toBe(6);
+  });
+
+  it('counts live while reciting, before the pause', () => {
+    const window = setup();
+    const detector = window.Zikirmatik._internal.createUtteranceDetector('medium', { unitMs: 960 });
+    const continuous = [[0.004, 500]];
+    for (let i = 0; i < 4; i += 1) {
+      continuous.push(...word(960));
+    }
+    // Sessizlik gelmeden en az 3 zikir sayılmış olmalı.
+    expect(run(detector, continuous)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('voice fingerprint', () => {
+  // Basit sentetik parmak izi kareleri: zikir belli bir hece düzeninde, sohbet farklı.
+  function frames(pattern, count, jitter = 0) {
+    const out = [];
+    for (let i = 0; i < count; i += 1) {
+      const phase = pattern(i / count);
+      out.push(Array.from({ length: 16 }, (_, b) => Math.sin(phase + b * 0.7) * 8 + (jitter ? Math.sin(i * 13.1 + b) * jitter : 0)));
+    }
+    return out;
+  }
+  const dhikr = (x) => x * 9;
+  const chat = (x) => Math.sin(x * 23) * 4 + 2;
+
+  it('accepts the same dhikr and rejects different speech', () => {
+    const window = setup();
+    const { makeFingerprint, fingerprintThreshold, matchesFingerprint } = window.Zikirmatik._internal;
+    const templates = [frames(dhikr, 48, 0.6), frames(dhikr, 52, 0.8), frames(dhikr, 45, 0.7)].map(makeFingerprint);
+    const model = { unit: 1000, threshold: fingerprintThreshold(templates), templates };
+    expect(matchesFingerprint(model, makeFingerprint(frames(dhikr, 50, 1)))).toBe(true);
+    expect(matchesFingerprint(model, makeFingerprint(frames(chat, 50, 1)))).toBe(false);
+  });
+
+  it('ignores a short word once the dhikr length is known', () => {
+    const window = setup();
+    const detector = window.Zikirmatik._internal.createUtteranceDetector('medium', { unitMs: 1000 });
+    let counted = 0;
+    let time = 0;
+    [[0.004, 500], [0.14, 400], [0.004, 600]].forEach(([level, duration]) => {
+      for (let e = 0; e < duration; e += 20) {
+        counted += detector.process(level, time).length;
+        time += 20;
+      }
+    });
+    expect(counted).toBe(0);
+  });
+});
+

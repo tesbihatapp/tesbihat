@@ -1306,6 +1306,111 @@ body .language-toggle__option.is-active {
   color: var(--muted-text);
 }
 
+/* Ana sayfa: Sesli Zikirmatik kartı */
+.home-voice {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.9rem 1rem;
+  align-items: center;
+  padding: 1.2rem;
+  overflow: hidden;
+  background: var(--surface-hero);
+  color: #ffffff;
+  border: none;
+}
+
+.home-voice::after {
+  content: '';
+  position: absolute;
+  right: -40px;
+  top: -40px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  border: 18px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.home-voice:hover {
+  transform: none;
+}
+
+.home-voice__icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 1.6rem;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.07);
+}
+
+.home-voice__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.home-voice__eyebrow {
+  align-self: flex-start;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.home-voice__title {
+  margin: 0;
+  font-size: 1.2rem;
+  color: #ffffff;
+}
+
+.home-voice__text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.home-voice__start {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  min-height: 46px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--accent-color);
+  font-weight: 700;
+  font-size: 1rem;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  transition: transform var(--transition-fast);
+}
+
+.home-voice__start:hover {
+  transform: translateY(-1px);
+}
+
+.home-voice__start:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+}
+
+@media (min-width: 600px) {
+  .home-voice {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .home-voice__start {
+    grid-column: auto;
+    padding: 0 1.4rem;
+  }
+}
+
 /* Telefonda hızlı bağlantılar iki sütunlu, kompakt kutular */
 @media (max-width: 599px) {
   .home-quick-links__grid {
@@ -4334,6 +4439,194 @@ body.cevsen-settings-open {
   .zm-pad-wrap {
     width: 320px;
   }
+}
+
+/* Sesle sayma */
+.zm-voice {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.zm-voice__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0.55rem 1.2rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  color: var(--accent-color);
+  font-weight: 600;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.zm-voice__toggle.is-on {
+  background: var(--accent-color);
+  border-color: transparent;
+  color: var(--accent-contrast);
+}
+
+.zm-voice__toggle.is-on .zm-voice__icon {
+  animation: zm-voice-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes zm-voice-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.zm-voice__panel {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.zm-voice__meter {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent-soft-bg);
+  overflow: hidden;
+}
+
+.zm-voice__meter-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--muted-text);
+  opacity: 0.5;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.06s linear;
+}
+
+.zm-voice__meter-fill.is-speaking {
+  background: var(--accent-color);
+  opacity: 1;
+}
+
+.zm-voice__sensitivity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted-text);
+}
+
+.zm-voice__levels {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.zm-voice__level {
+  min-height: 34px;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-color);
+  color: var(--muted-text);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.zm-voice__level.is-on {
+  background: var(--accent-soft-bg);
+  border-color: transparent;
+  color: var(--accent-color);
+}
+
+.zm-voice__sensitivity-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.zm-voice__info {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--accent-color);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.zm-voice__info[aria-expanded="true"] {
+  background: var(--accent-soft-bg);
+}
+
+.zm-voice__info-panel {
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: var(--surface-overlay);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.zm-voice__info-panel p {
+  margin: 0;
+}
+
+.zm-voice__info-panel ul {
+  margin: 0.45rem 0;
+  padding-left: 1.1rem;
+}
+
+.zm-voice__info-panel li + li {
+  margin-top: 0.3rem;
+}
+
+.zm-voice__pause {
+  align-self: center;
+  min-height: 42px;
+  padding: 0.45rem 1.4rem;
+  border-radius: 999px;
+  background: var(--counter-reset-bg);
+  color: var(--accent-color);
+  font-weight: 700;
+}
+
+.zm-voice__pause.is-paused {
+  background: var(--accent-color);
+  color: var(--accent-contrast);
+}
+
+.zm-voice__relearn {
+  align-self: center;
+  min-height: 34px;
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  color: var(--accent-color);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.zm-voice__help {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.zm-voice__status {
+  margin: 0;
+  min-height: 0;
+  font-size: 0.85rem;
+  color: var(--accent-color);
+  font-weight: 600;
+}
+
+.zm-voice__status:empty {
+  display: none;
+}
+
+.zm-voice__status.is-error {
+  color: #b91c1c;
 }
 
 /* =====================================================================
