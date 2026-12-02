@@ -49,13 +49,13 @@
       keepAwake: 'Ekran açık',
       voiceStart: 'Sesle say',
       voiceStop: 'Sesle saymayı durdur',
-      voiceListening: 'Zikre başlayın. İlk 2-3 zikirde ritminiz yakalanır, sonra o zikirler de sayıya eklenir.',
+      voiceListening: 'Zikre başlayın. İlk 2-3 zikirde zikriniz tanınır, sonra o zikirler de sayıya eklenir.',
       voiceCounting: 'Sayılıyor. Biriyle konuşacaksanız Duraklat’a basabilirsiniz.',
       voiceSensitivity: 'Hassasiyet',
       voiceLow: 'Düşük',
       voiceMedium: 'Orta',
       voiceHigh: 'Yüksek',
-      voiceHelp: 'Aynı zikri tekrar ettiğinizde sesin ritmi yakalanır ve zikir süresine bölünerek sayılır. Sohbette bu ritim olmadığı için konuşmalar sayılmaz. İlk sayı 2-3 zikirden sonra gelir, öncekiler de eklenir. Ses telefondan dışarı çıkmaz; ekran açık kalmalı.',
+      voiceHelp: 'İlk 2-3 tekrardan zikriniz tanınır. Sonra yavaş da okusanız hızlı da, ara verseniz de sayılır; zikre benzemeyen konuşmalar sayılmaz. Başka bir zikre geçince yeniden tanınır. Ses telefondan dışarı çıkmaz; ekran açık kalmalı.',
       voiceDenied: 'Mikrofon izni verilmedi. Tarayıcı ayarlarından mikrofon iznini açıp tekrar deneyin.',
       voiceUnsupported: 'Bu tarayıcı mikrofonu desteklemiyor.',
       voiceError: 'Mikrofon başlatılamadı.',
@@ -63,19 +63,19 @@
       voicePause: 'Duraklat',
       voiceBeta: 'Deneme',
       voiceStateListening: 'Dinliyorum',
-      voiceStateAnalyzing: 'Ritim yakalanıyor',
+      voiceStateAnalyzing: 'Zikriniz tanınıyor',
       voiceStateCounting: 'Sayılıyor',
       voiceStatePaused: 'Duraklatıldı',
-      voiceFound: 'Ritim yakalandı · ilk {n} zikir eklendi',
+      voiceFound: 'Zikriniz tanındı · ilk {n} zikir eklendi',
       voiceInfoLabel: 'Hassasiyet nedir?',
-      voiceInfoIntro: 'Hassasiyet, sesin ne kadar alçak olabileceğini ve ritmin ne kadar düzenli olması gerektiğini belirler.',
-      voiceInfoLow: 'Düşük: Gürültülü ortamlar için ya da konuşmaları sayıyorsa. Ses daha yüksek, ritim daha düzenli olmalı.',
+      voiceInfoIntro: 'Hassasiyet, sesin ne kadar alçak olabileceğini ve bir sesin zikre ne kadar benzemesi gerektiğini belirler.',
+      voiceInfoLow: 'Düşük: Gürültülü ortamlar için ya da konuşmaları sayıyorsa. Zikre daha çok benzeyen sesleri sayar.',
       voiceInfoMedium: 'Orta: Çoğu durumda yeterli.',
-      voiceInfoHigh: 'Yüksek: Alçak sesle okuyorsanız ya da zikirleri saymıyorsa. Daha sessiz ve daha az düzenli ritmi de kabul eder; konuşmayı sayma ihtimali artar.',
-      voiceInfoNote: 'Sohbeti zikirden ayıran şey ritimdir: aynı zikrin tekrarında ses her seferinde aynı şekilde döner, konuşmada dönmez.',
+      voiceInfoHigh: 'Yüksek: Alçak sesle okuyorsanız ya da zikirleri atlıyorsa. Daha esnektir; konuşmayı sayma ihtimali artar.',
+      voiceInfoNote: 'Zikriniz ilk tekrarlardan bir şablon olarak öğrenilir; her yeni ses bu şablonla, okuma hızınıza göre esnetilerek karşılaştırılır.',
       voiceResume: 'Devam et',
       voicePaused: 'Duraklatıldı. Konuşmanız sayılmıyor.',
-      voiceRejected: 'Ritimsiz bir konuşma duyuldu, sayılmadı.',
+      voiceRejected: 'Zikre benzemeyen bir ses duyuldu, sayılmadı.',
       statsTitle: 'Sayım özeti',
       today: 'Bugün',
       lifetime: 'Toplam',
@@ -125,13 +125,13 @@
       keepAwake: 'Keep screen on',
       voiceStart: 'Count by voice',
       voiceStop: 'Stop voice counting',
-      voiceListening: 'Start reciting. Your rhythm is found within the first 2-3 dhikr, and those are added to the count too.',
+      voiceListening: 'Start reciting. Your dhikr is recognised within the first 2-3 repetitions, and those are added too.',
       voiceCounting: 'Counting. Tap Pause if you need to talk to someone.',
       voiceSensitivity: 'Sensitivity',
       voiceLow: 'Low',
       voiceMedium: 'Medium',
       voiceHigh: 'High',
-      voiceHelp: 'When you repeat the same dhikr its rhythm is detected and the recitation is divided by the length of one dhikr. Conversation has no such rhythm, so it is not counted. The first count appears after 2-3 recitations and includes them. Audio never leaves the phone; keep the screen on.',
+      voiceHelp: 'Your dhikr is recognised from the first 2-3 repetitions. After that it counts whether you recite slowly, quickly or with pauses; talk that does not sound like the dhikr is not counted. Switching to another dhikr is recognised again. Audio never leaves the phone; keep the screen on.',
       voiceDenied: 'Microphone permission was not granted. Allow the microphone in the browser settings and try again.',
       voiceUnsupported: 'This browser does not support the microphone.',
       voiceError: 'The microphone could not be started.',
@@ -139,19 +139,19 @@
       voicePause: 'Pause',
       voiceBeta: 'Beta',
       voiceStateListening: 'Listening',
-      voiceStateAnalyzing: 'Finding your rhythm',
+      voiceStateAnalyzing: 'Recognising your dhikr',
       voiceStateCounting: 'Counting',
       voiceStatePaused: 'Paused',
-      voiceFound: 'Rhythm found · first {n} added',
+      voiceFound: 'Dhikr recognised · first {n} added',
       voiceInfoLabel: 'What is sensitivity?',
-      voiceInfoIntro: 'Sensitivity sets how quiet the voice may be and how regular the rhythm has to be.',
-      voiceInfoLow: 'Low: for noisy rooms or if talking is counted. Needs a louder voice and a more regular rhythm.',
+      voiceInfoIntro: 'Sensitivity sets how quiet the voice may be and how closely a sound must resemble the dhikr.',
+      voiceInfoLow: 'Low: for noisy rooms or if talking is counted. Only sounds very close to the dhikr count.',
       voiceInfoMedium: 'Medium: fine for most cases.',
-      voiceInfoHigh: 'High: for soft recitation or if dhikr are missed. Accepts quieter, less regular rhythm; more likely to count talking.',
-      voiceInfoNote: 'Rhythm is what separates dhikr from talking: repeating a dhikr makes the sound come back the same way each time, talking does not.',
+      voiceInfoHigh: 'High: for soft recitation or if dhikr are missed. More flexible; more likely to count talking.',
+      voiceInfoNote: 'Your dhikr is learned as a template from the first repetitions; every new sound is compared with it, stretched to your pace.',
       voiceResume: 'Resume',
       voicePaused: 'Paused. Talking is not counted.',
-      voiceRejected: 'Heard talking without a rhythm; not counted.',
+      voiceRejected: 'Heard something that is not the dhikr; not counted.',
       statsTitle: 'Summary',
       today: 'Today',
       lifetime: 'All time',
@@ -211,17 +211,13 @@
      tekrar süresi zikrin süresidir ve okuma süresi buna bölünerek sayılır.
      Öğrenme adımı gerekmez; ses telefondan dışarı çıkmaz. */
   const VOICE_PROFILES = {
-    low: { voicedRatio: 4, startStrength: 0.55, keepStrength: 0.4 },
-    medium: { voicedRatio: 3, startStrength: 0.5, keepStrength: 0.35 },
-    high: { voicedRatio: 2.5, startStrength: 0.45, keepStrength: 0.3 },
+    low: { voicedRatio: 4, startStrength: 0.55, matchRatio: 1.15, matchMargin: 0.45 },
+    medium: { voicedRatio: 3, startStrength: 0.5, matchRatio: 1.25, matchMargin: 0.6 },
+    high: { voicedRatio: 2.5, startStrength: 0.45, matchRatio: 1.35, matchMargin: 0.8 },
   };
 
   const FRAME_MS = 20;
-  const RHYTHM_WINDOW = 200; // 4 sn
-  const RHYTHM_MIN_LAG = 25; // 0,5 sn
-  const RHYTHM_MAX_LAG = 125; // 2,5 sn
-  const RUN_END_SILENCE_MS = 900; // bu kadar sessizlik okumayı bitirir
-  const TALK_SPLIT_CHECKS = 15; // ~1,5 sn ritimsiz ses = araya giren konuşma
+  const SPEECH_END_MS = 900; // bu kadar sessizlik bir okumayı bitirir
   const MIN_LEVEL = 0.003;
   const FP_BANDS = 16;
   const FP_MIN_HZ = 150;
@@ -255,50 +251,59 @@
     return bands.map((value) => value - mean);
   }
 
-  /**
-   * Kare dizisindeki en güçlü tekrar: { strength (0-1), lag (kare) }.
-   * İki katı süreyi seçmemek için en güçlüye yakın ilk tepe alınır.
-   */
-  function findRepetition(frames, voicedFlags) {
-    const n = frames.length;
-    let voicedCount = 0;
-    const mean = new Array(FP_BANDS).fill(0);
-    for (let i = 0; i < n; i += 1) {
-      if (voicedFlags[i]) {
-        voicedCount += 1;
-        for (let b = 0; b < FP_BANDS; b += 1) {
-          mean[b] += frames[i][b];
-        }
-      }
+  /* Şablonla sayma.
+     1) Sesli kareler (sessizlikler atılarak) 40 ms'lik adımlarla bir akışa
+        dizilir; böylece duraklamalar ve nefes araları karşılaştırmayı bozmaz.
+     2) Başlangıçta zikir tekrarının ritmi aranır (otokorelasyon). Bulununca
+        son iki tekrar zikrin "şablonu" olur ve o ana kadar okunanlar sayılır.
+     3) Sonra akışın her yeni parçası şablonla DTW ile karşılaştırılır: DTW
+        hızı esnettiği için yavaş ya da hızlı okunan zikir de eşleşir. Eşleşen
+        parça sayılır ve şablonu günceller; eşleşmeyen parça (konuşma) atlanır.
+     4) Konuşmadan sonra tek bir eşleşmeye güvenilmez, art arda iki eşleşme
+        beklenir. Uzun süre eşleşme olmazsa (başka zikre geçilmiş olabilir)
+        ritim yeniden aranır. */
+  const STEP_LAG_MIN = 12; // 0,48 sn (40 ms adım)
+  const STEP_LAG_MAX = 62; // 2,5 sn
+  const BOOT_WINDOW = 100; // 4 sn sesli konuşma
+  const STREAM_KEEP = 400;
+
+  function averageFrames(a, b) {
+    const out = new Array(FP_BANDS);
+    for (let k = 0; k < FP_BANDS; k += 1) {
+      out[k] = (a[k] + b[k]) / 2;
     }
-    if (voicedCount < 50) {
+    return out;
+  }
+
+  /** Akıştaki en güçlü tekrar: { strength (0-1), lag (adım) }. İki katı süreyi seçmemek için ilk güçlü tepe alınır. */
+  function findStreamRepetition(seq) {
+    const n = seq.length;
+    if (n < STEP_LAG_MIN * 2.1) {
       return { strength: 0, lag: null };
     }
-    for (let b = 0; b < FP_BANDS; b += 1) {
-      mean[b] /= voicedCount;
-    }
-    const centered = frames.map((frame) => frame.map((value, b) => value - mean[b]));
+    const mean = new Array(FP_BANDS).fill(0);
+    seq.forEach((row) => {
+      for (let k = 0; k < FP_BANDS; k += 1) {
+        mean[k] += row[k] / n;
+      }
+    });
+    const centered = seq.map((row) => row.map((value, k) => value - mean[k]));
     const scores = new Map();
-    const maxLag = Math.min(RHYTHM_MAX_LAG, Math.floor(n / 2.1));
-    for (let lag = RHYTHM_MIN_LAG; lag < maxLag; lag += 1) {
+    const maxLag = Math.min(STEP_LAG_MAX, Math.floor(n / 2.1));
+    for (let lag = STEP_LAG_MIN; lag < maxLag; lag += 1) {
       let dot = 0;
       let normA = 0;
       let normB = 0;
-      let pairs = 0;
       for (let i = 0; i + lag < n; i += 1) {
-        if (!voicedFlags[i] || !voicedFlags[i + lag]) {
-          continue;
-        }
-        pairs += 1;
         const x = centered[i];
         const y = centered[i + lag];
-        for (let b = 0; b < FP_BANDS; b += 1) {
-          dot += x[b] * y[b];
-          normA += x[b] * x[b];
-          normB += y[b] * y[b];
+        for (let k = 0; k < FP_BANDS; k += 1) {
+          dot += x[k] * y[k];
+          normA += x[k] * x[k];
+          normB += y[k] * y[k];
         }
       }
-      if (pairs >= 25 && normA > 0 && normB > 0) {
+      if (normA > 0 && normB > 0) {
         scores.set(lag, dot / Math.sqrt(normA * normB));
       }
     }
@@ -326,62 +331,83 @@
   }
 
   /**
-   * Son zikrin (son `period` kare) bir öncekine benzerliği (0-1). Tempo
-   * farkı için kayma %15 esnetilir. Konuşma başlayınca bu değer hemen düşer.
+   * Konuşmada hece hece tını değişir; sabit bir bip ya da uğultu tekrar etse
+   * de değişmez. Ritim aramasına yalnız tınısı değişen sesler alınır.
    */
-  function lastCycleSimilarity(frames, voicedFlags, period) {
-    const n = frames.length;
-    const minLag = Math.max(RHYTHM_MIN_LAG, Math.round(period * 0.85));
-    const maxLag = Math.round(period * 1.15);
-    if (n < period + maxLag) {
-      return null;
+  function hasSpeechVariety(seq) {
+    if (!seq.length) {
+      return false;
     }
-    const mean = new Array(FP_BANDS).fill(0);
-    let voicedCount = 0;
-    for (let i = 0; i < n; i += 1) {
-      if (voicedFlags[i]) {
-        voicedCount += 1;
-        for (let b = 0; b < FP_BANDS; b += 1) {
-          mean[b] += frames[i][b];
-        }
-      }
+    let total = 0;
+    for (let k = 0; k < FP_BANDS; k += 1) {
+      let mean = 0;
+      seq.forEach((row) => {
+        mean += row[k] / seq.length;
+      });
+      let variance = 0;
+      seq.forEach((row) => {
+        variance += (row[k] - mean) ** 2 / seq.length;
+      });
+      total += variance;
     }
-    if (!voicedCount) {
-      return 0;
-    }
-    for (let b = 0; b < FP_BANDS; b += 1) {
-      mean[b] /= voicedCount;
-    }
-    let best = -1;
-    for (let lag = minLag; lag <= maxLag; lag += 1) {
-      let dot = 0;
-      let normA = 0;
-      let normB = 0;
-      let pairs = 0;
-      for (let i = n - period; i < n; i += 1) {
-        const j = i - lag;
-        if (j < 0 || !voicedFlags[i] || !voicedFlags[j]) {
-          continue;
-        }
-        pairs += 1;
-        for (let b = 0; b < FP_BANDS; b += 1) {
-          const x = frames[i][b] - mean[b];
-          const y = frames[j][b] - mean[b];
-          dot += x * y;
-          normA += x * x;
-          normB += y * y;
-        }
-      }
-      if (pairs >= period * 0.3 && normA > 0 && normB > 0) {
-        best = Math.max(best, dot / Math.sqrt(normA * normB));
-      }
-    }
-    // Son tekrar çoğunlukla sessizse (okuma bitiyor) karar verilemez.
-    return best === -1 ? null : Math.max(0, best);
+    return total / FP_BANDS >= 6;
   }
 
   /**
-   * Ritim sayacı: process(level, features, timeMs) yeni eklenecek zikir
+   * Alt dizi DTW: şablonun, parçanın başından başlayan her bitişe göre
+   * ortalama uzaklığı (yol uzunluğuna bölünmüş). Başlangıç 3 adım esnek.
+   */
+  function dtwCosts(template, segment, mean) {
+    const rows = template.length;
+    const cols = segment.length;
+    const cost = (a, b) => {
+      let sum = 0;
+      for (let k = 0; k < FP_BANDS; k += 1) {
+        const d = (a[k] - mean[k]) - (b[k] - mean[k]);
+        sum += d * d;
+      }
+      return Math.sqrt(sum / FP_BANDS);
+    };
+    let prevD = new Array(cols).fill(Infinity);
+    let prevL = new Array(cols).fill(1);
+    for (let j = 0; j < cols; j += 1) {
+      if (j < 3) {
+        prevD[j] = cost(template[0], segment[j]);
+        prevL[j] = 1;
+      }
+    }
+    for (let i = 1; i < rows; i += 1) {
+      const curD = new Array(cols).fill(Infinity);
+      const curL = new Array(cols).fill(1);
+      for (let j = 0; j < cols; j += 1) {
+        let bestD = prevD[j];
+        let bestL = prevL[j];
+        let bestAvg = bestD / bestL;
+        if (j > 0) {
+          const diagAvg = prevD[j - 1] / prevL[j - 1];
+          if (diagAvg < bestAvg) {
+            bestD = prevD[j - 1];
+            bestL = prevL[j - 1];
+            bestAvg = diagAvg;
+          }
+          const leftAvg = curD[j - 1] / curL[j - 1];
+          if (leftAvg < bestAvg) {
+            bestD = curD[j - 1];
+            bestL = curL[j - 1];
+            bestAvg = leftAvg;
+          }
+        }
+        curD[j] = bestD + cost(template[i], segment[j]);
+        curL[j] = bestL + 1;
+      }
+      prevD = curD;
+      prevL = curL;
+    }
+    return prevD.map((d, j) => d / prevL[j]);
+  }
+
+  /**
+   * Zikir sayacı: process(level, features, timeMs) yeni eklenecek zikir
    * sayısını döner. Saf fonksiyon: testlerde yapay karelerle denenir.
    */
   function createRhythmCounter(profileName, options = {}) {
@@ -391,55 +417,166 @@
     let noise = MIN_LEVEL / profile.voicedRatio;
     let speechLevel = 0;
     let frameIndex = 0;
-    let frames = [];
-    let flags = [];
-    let run = null;
+    let half = null; // 40 ms adımın ilk yarısı
+    let stream = []; // sesli adımlar
+    let offset = 0; // stream[0]'ın mutlak sırası
+    let state = 'boot';
+    let bootFrom = 0; // ritim aramasının başladığı mutlak sıra
+    let lastVoicedMs = -Infinity;
+    let speaking = false;
+    let templates = [];
+    let period = 0;
+    let mean = null;
+    let limit = 0;
+    let cursor = 0;
+    let misses = 0;
+    let pending = 0;
+    let lostFrom = 0;
 
-    function startRun(timeMs, afterTalk = false) {
-      run = {
-        start: timeMs, end: timeMs, dhikr: false, period: null, counted: 0, weak: 0,
-        progress: 0, progressAt: timeMs, afterTalk, verified: false, lastResume: null,
-      };
-      frames = [];
-      flags = [];
+    const at = (index) => stream[index - offset];
+    const slice = (from, to) => stream.slice(from - offset, to - offset);
+    const streamEnd = () => offset + stream.length;
+
+    function restartBoot() {
+      state = 'boot';
+      bootFrom = streamEnd();
+      templates = [];
+      misses = 0;
+      pending = 0;
     }
 
-    // Okunan süreyi o anki zikir süresine bölerek ilerlet (tempo değişse de kaymaz).
-    function advance(untilMs) {
-      if (untilMs > run.progressAt) {
-        run.progress += (untilMs - run.progressAt) / run.period;
-        run.progressAt = untilMs;
-      }
-    }
-
-    // Okuma bittiğinde: çoğu okunmuş son zikri de say.
-    function finishRun() {
-      if (!run || !run.dhikr || !run.period) {
-        run = null;
+    function tryBoot() {
+      const from = Math.max(bootFrom, streamEnd() - BOOT_WINDOW);
+      const seq = slice(from, streamEnd());
+      const { strength, lag } = findStreamRepetition(seq);
+      if (!lag || strength < profile.startStrength || !hasSpeechVariety(seq)) {
         return 0;
       }
-      advance(run.end);
-      const total = Math.max(run.counted, Math.floor(run.progress + 0.35));
-      const added = total - run.counted;
-      run = null;
+      period = lag;
+      mean = new Array(FP_BANDS).fill(0);
+      seq.forEach((row) => {
+        for (let k = 0; k < FP_BANDS; k += 1) {
+          mean[k] += row[k] / seq.length;
+        }
+      });
+      const end = streamEnd();
+      templates = [slice(end - lag, end), slice(end - 2 * lag, end - lag)];
+      const base = dtwCosts(templates[0], templates[1], mean).at(-1);
+      // Kabul sınırı: iki tekrarın birbirine uzaklığının biraz üstü.
+      limit = Math.max(base * profile.matchRatio, base + profile.matchMargin);
+      state = 'track';
+      misses = 0;
+      pending = 0;
+      const added = Math.max(1, Math.round(seq.length / lag));
+      if (globalThis.__ZM_TRACE) {
+        globalThis.__ZM_TRACE.push(['boot', from, end, lag, added, Math.round(limit * 100) / 100]);
+      }
+      // Sayılan zikirlerin bittiği yer: yarım kalan zikir bir sonraki parçaya kalır,
+      // yuvarlanarak sayıldıysa o zikrin sonundan devam edilir.
+      cursor = from + added * lag;
+      if (onEvent) {
+        onEvent('rhythm', { strength, periodMs: lag * FRAME_MS * 2 });
+      }
+      return added;
+    }
+
+    // Şablona en iyi uyan bitişi bul: { distance, length } (adım cinsinden).
+    function bestMatch(segment, allowShort) {
+      let best = null;
+      const minLen = Math.max(4, Math.floor(period * 0.6));
+      templates.forEach((template) => {
+        const costs = dtwCosts(template, segment, mean);
+        const from = allowShort ? Math.min(minLen, costs.length) - 1 : minLen - 1;
+        for (let j = Math.max(0, from); j < costs.length; j += 1) {
+          // Tempo esnekliği: %30 yavaş ya da hızlı okuma serbest; daha fazlası
+          // (bir buçuk zikri tek zikir saymak gibi) cezalandırılır.
+          const stretch = Math.abs(Math.log((j + 1) / template.length));
+          const distance = costs[j] + Math.max(0, stretch - 0.26) * 3;
+          if (!best || distance < best.distance) {
+            best = { distance, length: j + 1 };
+          }
+        }
+      });
+      return best;
+    }
+
+    function track(final) {
+      let added = 0;
+      for (;;) {
+        const available = streamEnd() - cursor;
+        const window = Math.ceil(period * 1.6);
+        if (available < window && !(final && available >= Math.floor(period * 0.6))) {
+          break;
+        }
+        const segment = slice(cursor, cursor + Math.min(window, available));
+        const match = bestMatch(segment, final);
+        if (!match) {
+          break;
+        }
+        if (globalThis.__ZM_TRACE) {
+          globalThis.__ZM_TRACE.push([cursor, Math.round(match.distance * 100) / 100, Math.round(limit * 100) / 100, match.length, period, final ? 'F' : '']);
+        }
+        // Okumanın son zikri çoğu zaman yarım kalır ya da uzar: biraz daha esnek ol.
+        if (match.distance <= (final ? limit * 1.2 : limit)) {
+          if (misses >= 3 && pending === 0 && !final) {
+            // Konuşmadan sonra: tek eşleşmeye güvenme, bir sonrakini bekle.
+            pending = 1;
+          } else {
+            added += 1 + pending;
+            pending = 0;
+            misses = 0;
+            // Şablon sabit kalır (ilk iki tekrar); güncellemek zamanla kaymaya,
+            // bir buçuk ya da yarım zikre kilitlenmeye yol açıyordu.
+            period = Math.round(period * 0.8 + match.length * 0.2);
+          }
+          cursor += match.length;
+        } else {
+          pending = 0;
+          misses += 1;
+          cursor += Math.max(2, Math.round(period * 0.2));
+          if (misses === 3) {
+            lostFrom = cursor;
+            if (onEvent) {
+              onEvent('talk', {});
+            }
+          }
+        }
+        if (final && streamEnd() - cursor < Math.floor(period * 0.6)) {
+          break;
+        }
+      }
+      return added;
+    }
+
+    function finishSpeech() {
+      speaking = false;
+      half = null;
+      if (state !== 'track') {
+        return 0;
+      }
+      const added = track(true);
+      cursor = streamEnd();
       return added;
     }
 
     return {
       get listening() {
-        return Boolean(run && run.dhikr);
+        return state === 'track' && misses < 3;
+      },
+      get recognised() {
+        return state === 'track';
       },
       get speaking() {
-        return Boolean(run);
+        return speaking;
       },
       get period() {
-        return run && run.period ? run.period : null;
+        return state === 'track' ? period * FRAME_MS * 2 : null;
       },
       threshold() {
         return Math.max(MIN_LEVEL, Math.min(noise * profile.voicedRatio, speechLevel * 0.25));
       },
       flush() {
-        return finishRun();
+        return speaking ? finishSpeech() : 0;
       },
       process(level, features, timeMs) {
         frameIndex += 1;
@@ -447,119 +584,55 @@
         if (levels.length > 250) {
           levels.shift();
         }
-        // Ortam gürültüsü: son 5 saniyenin en sessiz %10'u. Uzun, aralıksız
-        // okumada bu değer sesin kendisine yaklaşır; bu yüzden eşik, okuma
-        // sesinin (en yüksek %5) dörtte birini geçmez.
+        // Ortam gürültüsü: son 5 saniyenin en sessiz %10'u; uzun okumada eşik
+        // okuma sesinin (en yüksek %5) dörtte birini geçmez.
         if (frameIndex % 5 === 0 || levels.length < 10) {
           const sorted = levels.slice().sort((x, y) => x - y);
           noise = sorted[Math.floor(sorted.length * 0.1)];
           speechLevel = sorted[Math.floor(sorted.length * 0.95)];
         }
-        const threshold = Math.max(MIN_LEVEL, Math.min(noise * profile.voicedRatio, speechLevel * 0.25));
-        const voiced = level >= threshold;
-        let added = 0;
-
-        if (voiced) {
-          if (!run || timeMs - run.end > RUN_END_SILENCE_MS) {
-            added += finishRun();
-            startRun(timeMs);
-          } else if (timeMs - run.end > 500) {
-            run.lastResume = timeMs;
+        const voiced = level >= this.threshold();
+        if (!voiced) {
+          if (speaking && timeMs - lastVoicedMs > SPEECH_END_MS) {
+            return finishSpeech();
           }
-          run.end = timeMs;
-        } else if (run && timeMs - run.end > RUN_END_SILENCE_MS) {
-          added += finishRun();
-          return added;
+          return 0;
         }
-        if (!run) {
-          return added;
+        lastVoicedMs = timeMs;
+        speaking = true;
+        if (!half) {
+          half = features;
+          return 0;
         }
-
-        frames.push(features);
-        flags.push(voiced);
-        if (frames.length > RHYTHM_WINDOW) {
-          frames.shift();
-          flags.shift();
+        stream.push(averageFrames(half, features));
+        half = null;
+        if (stream.length > STREAM_KEEP) {
+          const drop = stream.length - STREAM_KEEP;
+          stream = stream.slice(drop);
+          offset += drop;
+          cursor = Math.max(cursor, offset);
+          bootFrom = Math.max(bootFrom, offset);
         }
-
-        if (frameIndex % 5 !== 0) {
-          return added;
+        if (state === 'boot') {
+          return streamEnd() % 3 === 0 ? tryBoot() : 0;
         }
-        const { strength, lag } = findRepetition(frames, flags);
-        if (!run.dhikr && lag && strength >= profile.startStrength) {
-          run.dhikr = true;
-          run.period = lag * FRAME_MS;
-          // Ritim yakalanana kadar okunanları da say. Konuşmadan sonra başlayan
-          // okumada başlangıç belirsiz: yalnızca ritmin görüldüğü iki tekrarı al.
-          let from = run.start;
-          if (run.afterTalk) {
-            // Konuşmadan sonra: son nefes arasından beri okunan kısım ritimliyse
-            // oradan başla; değilse yalnızca ritmin görüldüğü iki tekrarı al.
-            from = Math.max(run.start, run.end - 2 * run.period);
-            if (run.lastResume && run.lastResume < from) {
-              const sinceResume = Math.ceil((run.end - run.lastResume) / FRAME_MS);
-              if (sinceResume <= frames.length) {
-                const tail = findRepetition(frames.slice(-sinceResume), flags.slice(-sinceResume));
-                if (tail.lag && tail.strength >= profile.startStrength) {
-                  from = run.lastResume;
-                }
-              }
+        // Şablon kayboldu (konuşma ya da başka zikir): şablonla aramaya devam
+        // ederken yeni bir ritim de ara; şablona benzemeyen güçlü bir ritim
+        // bulunursa başka zikre geçilmiştir, yeni şablonla başla.
+        if (misses >= 3 && streamEnd() % 3 === 0 && streamEnd() - lostFrom >= STEP_LAG_MIN * 2.1) {
+          const from = Math.max(lostFrom, streamEnd() - BOOT_WINDOW);
+          const { strength, lag } = findStreamRepetition(slice(from, streamEnd()));
+          if (lag && strength >= profile.startStrength) {
+            const candidate = slice(streamEnd() - lag, streamEnd());
+            const distance = Math.min(...templates.map((template) => dtwCosts(template, candidate, mean).at(-1)));
+            if (distance > limit) {
+              bootFrom = from;
+              state = 'boot';
+              return tryBoot();
             }
           }
-          run.progressAt = from;
-          if (onEvent) {
-            onEvent('rhythm', { strength, periodMs: lag * FRAME_MS });
-          }
         }
-        if (!run.dhikr) {
-          return added;
-        }
-        if (lag && strength >= profile.keepStrength) {
-          const periodMs = lag * FRAME_MS;
-          advance(run.end);
-          run.period = run.period ? run.period * 0.7 + periodMs * 0.3 : periodMs;
-          const live = Math.floor(run.progress);
-          if (live > run.counted) {
-            // Ritim yakalanana kadarki zikirler toplu sayılır; sonrakiler tek tek
-            // bir öncekiyle karşılaştırılır. Benzemeyen tekrar (konuşma) sayılmaz.
-            if (!run.verified) {
-              added += live - run.counted;
-              run.counted = live;
-              run.verified = true;
-              run.weak = 0;
-              return added;
-            }
-            const similarity = lastCycleSimilarity(frames, flags, Math.round(run.period / FRAME_MS));
-            if (similarity === null) {
-              // Okuma bitiyor olabilir; bu zikir okuma bitince tamamlanır.
-              return added;
-            }
-            if (similarity >= profile.keepStrength) {
-              added += live - run.counted;
-              run.counted = live;
-              run.weak = 0;
-              return added;
-            }
-            run.counted = live;
-            run.weak = TALK_SPLIT_CHECKS;
-          } else {
-            run.weak = 0;
-            return added;
-          }
-        }
-        // Ritim kayboldu: bir süre sürerse araya konuşma girmiştir.
-        run.weak += 1;
-        if (run.weak >= TALK_SPLIT_CHECKS) {
-          // Sayılmış zikirler kalır; konuşmanın olduğu kısım sayılmaz.
-          run.progress = run.counted;
-          run.progressAt = run.end;
-          added += finishRun();
-          if (onEvent) {
-            onEvent('talk', {});
-          }
-          startRun(timeMs, true);
-        }
-        return added;
+        return track(false);
       },
     };
   }
@@ -1224,19 +1297,70 @@
     }
   }
 
-  function readLevel() {
-    const buffer = voice.buffer;
-    voice.analyser.getFloatTimeDomainData(buffer);
-    let sum = 0;
-    for (let i = 0; i < buffer.length; i += 1) {
-      sum += buffer[i] * buffer[i];
-    }
-    return Math.sqrt(sum / buffer.length);
+  /** Pencere ~64 ms olacak şekilde FFT boyu (16 kHz'de 1024, 48 kHz'de 4096): örnekleme hızından bağımsız aynı özellikler. */
+  function fftSizeFor(sampleRate) {
+    return 2 ** Math.round(Math.log2(sampleRate * 0.064));
   }
 
-  function readFeatures() {
-    voice.analyser.getFloatFrequencyData(voice.spectrum);
-    return frameFeatures(voice.spectrum, voice.edges);
+  /** Yerinde radix-2 FFT (re, im uzunluğu 2'nin kuvveti). */
+  function fft(re, im) {
+    const n = re.length;
+    for (let i = 1, j = 0; i < n; i += 1) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) {
+        j ^= bit;
+      }
+      j ^= bit;
+      if (i < j) {
+        [re[i], re[j]] = [re[j], re[i]];
+        [im[i], im[j]] = [im[j], im[i]];
+      }
+    }
+    for (let len = 2; len <= n; len <<= 1) {
+      const angle = (-2 * Math.PI) / len;
+      const wr = Math.cos(angle);
+      const wi = Math.sin(angle);
+      for (let i = 0; i < n; i += len) {
+        let cr = 1;
+        let ci = 0;
+        for (let k = 0; k < len / 2; k += 1) {
+          const ar = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci;
+          const ai = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
+          re[i + k + len / 2] = re[i + k] - ar;
+          im[i + k + len / 2] = im[i + k] - ai;
+          re[i + k] += ar;
+          im[i + k] += ai;
+          const next = cr * wr - ci * wi;
+          ci = cr * wi + ci * wr;
+          cr = next;
+        }
+      }
+    }
+  }
+
+  /** 20 ms'lik ses parçasından seviye (RMS) ve 16 bantlık özellik çıkarır. */
+  function analyseHop(samples) {
+    const win = voice.window;
+    const size = win.length;
+    win.copyWithin(0, samples.length);
+    win.set(samples, size - samples.length);
+    let sum = 0;
+    for (let i = 0; i < samples.length; i += 1) {
+      sum += samples[i] * samples[i];
+    }
+    const level = Math.sqrt(sum / samples.length);
+    const re = voice.fftRe;
+    const im = voice.fftIm;
+    for (let i = 0; i < size; i += 1) {
+      re[i] = win[i] * voice.blackman[i];
+      im[i] = 0;
+    }
+    fft(re, im);
+    const spectrum = voice.spectrum;
+    for (let k = 0; k < size / 2; k += 1) {
+      spectrum[k] = 20 * Math.log10(Math.sqrt(re[k] * re[k] + im[k] * im[k]) / size + 1e-12);
+    }
+    return { level, features: frameFeatures(spectrum, voice.edges) };
   }
 
   function flashVoiceStatus(message) {
@@ -1302,7 +1426,7 @@
         state = 'paused';
       } else if (voice.counter && voice.counter.listening) {
         state = 'counting';
-      } else if (voice.counter && voice.counter.speaking) {
+      } else if (voice.counter && voice.counter.speaking && !voice.counter.recognised) {
         state = 'analyzing';
       } else {
         state = 'listening';
@@ -1327,12 +1451,13 @@
     }
   }
 
-  function voiceTick() {
+  /** Mikrofondan gelen her 20 ms'lik parça için: sayacı ilerlet, göstergeleri güncelle. */
+  function handleHop(samples) {
     if (!voice.active || !ui) {
       return;
     }
-    const now = global.performance && typeof global.performance.now === 'function' ? global.performance.now() : Date.now();
-    const level = readLevel();
+    const { level, features } = analyseHop(samples);
+    voice.timeMs += FRAME_MS;
     if (ui.voiceMeter) {
       const ratio = voice.paused ? 0 : Math.min(1, level / (voice.counter.threshold() * 3));
       ui.voiceMeter.style.transform = `scaleX(${ratio.toFixed(3)})`;
@@ -1343,9 +1468,9 @@
       return;
     }
     const wasCounting = voice.counter.listening;
-    const added = voice.counter.process(level, readFeatures(), now);
+    const added = voice.counter.process(level, features, voice.timeMs);
     if (global.__ZM_DEBUG && added > 0) {
-      global.__ZM_DEBUG.push([Math.round(now), added, Math.round(voice.counter.period || 0)]);
+      global.__ZM_DEBUG.push([Math.round(voice.timeMs), added, Math.round(voice.counter.period || 0)]);
     }
     if (added > 0) {
       addVoiceCounts(added);
@@ -1357,6 +1482,43 @@
       }
     }
     updateVoiceState();
+  }
+
+  /** Mikrofon sesini 20 ms'lik parçalara bölen düğüm: AudioWorklet, yoksa ScriptProcessor. */
+  async function connectHopSource(context, source) {
+    const hop = Math.round(context.sampleRate * 0.02);
+    const mute = context.createGain();
+    mute.gain.value = 0;
+    mute.connect(context.destination);
+    if (context.audioWorklet && typeof global.AudioWorkletNode === 'function') {
+      try {
+        await context.audioWorklet.addModule('zikirmatik-worklet.js');
+        const node = new global.AudioWorkletNode(context, 'zikirmatik-frames');
+        node.port.onmessage = (event) => handleHop(event.data);
+        source.connect(node);
+        node.connect(mute);
+        return { node, mute };
+      } catch (error) {
+        /* eski tarayıcı: aşağıdaki yola geç */
+      }
+    }
+    const node = context.createScriptProcessor(1024, 1, 1);
+    let pendingSamples = new Float32Array(0);
+    node.onaudioprocess = (event) => {
+      const input = event.inputBuffer.getChannelData(0);
+      const merged = new Float32Array(pendingSamples.length + input.length);
+      merged.set(pendingSamples);
+      merged.set(input, pendingSamples.length);
+      let offset = 0;
+      while (merged.length - offset >= hop) {
+        handleHop(merged.slice(offset, offset + hop));
+        offset += hop;
+      }
+      pendingSamples = merged.slice(offset);
+    };
+    source.connect(node);
+    node.connect(mute);
+    return { node, mute };
   }
 
   async function startVoice() {
@@ -1382,22 +1544,26 @@
         await context.resume();
       }
       const source = context.createMediaStreamSource(stream);
-      const analyser = context.createAnalyser();
-      analyser.fftSize = 1024;
-      analyser.smoothingTimeConstant = 0;
-      source.connect(analyser);
+      const fftSize = fftSizeFor(context.sampleRate);
+      const blackman = new Float32Array(fftSize);
+      for (let i = 0; i < fftSize; i += 1) {
+        blackman[i] = 0.42 - 0.5 * Math.cos((2 * Math.PI * i) / (fftSize - 1)) + 0.08 * Math.cos((4 * Math.PI * i) / (fftSize - 1));
+      }
       Object.assign(voice, {
         active: true,
         paused: false,
         stream,
         context,
-        analyser,
-        buffer: new Float32Array(analyser.fftSize),
-        spectrum: new Float32Array(analyser.frequencyBinCount),
-        edges: bandEdges(context.sampleRate, analyser.frequencyBinCount),
+        window: new Float32Array(fftSize),
+        blackman,
+        fftRe: new Float32Array(fftSize),
+        fftIm: new Float32Array(fftSize),
+        spectrum: new Float32Array(fftSize / 2),
+        edges: bandEdges(context.sampleRate, fftSize / 2),
         counter: newCounter(),
+        timeMs: 0,
       });
-      voice.timer = setInterval(voiceTick, FRAME_MS);
+      voice.graph = await connectHopSource(context, source);
       showVoiceProgress();
       syncWakeLock();
     } catch (error) {
@@ -1410,8 +1576,12 @@
   }
 
   function stopVoice() {
-    clearInterval(voice.timer);
     clearTimeout(voice.statusTimer);
+    if (voice.graph) {
+      voice.graph.node.disconnect();
+      voice.graph.mute.disconnect();
+      voice.graph = null;
+    }
     // Durdurulurken okunmakta olan zikirleri de say.
     if (voice.counter && ui && !voice.paused) {
       addVoiceCounts(voice.counter.flush());
@@ -1423,8 +1593,7 @@
       voice.context.close().catch(() => {});
     }
     Object.assign(voice, {
-      active: false, paused: false, stream: null, context: null, analyser: null, timer: null,
-      counter: null, buffer: null, spectrum: null,
+      active: false, paused: false, stream: null, context: null, counter: null, spectrum: null, window: null,
     });
     if (ui) {
       setVoiceStatus('');
@@ -2080,7 +2249,8 @@
     },
     // Testler için
     _internal: {
-      computeView, computeStreak, loadData, createRhythmCounter, findRepetition, VOICE_PROFILES, PRESETS, STORAGE_KEY,
+      computeView, computeStreak, loadData, createRhythmCounter, findStreamRepetition, VOICE_PROFILES, PRESETS, STORAGE_KEY,
+      fft, bandEdges, frameFeatures, fftSizeFor,
     },
   };
 })(typeof window !== 'undefined' ? window : globalThis);
