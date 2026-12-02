@@ -7496,7 +7496,7 @@ function buildHomeVoiceCard() {
   body.className = 'home-voice__body';
   const eyebrow = document.createElement('span');
   eyebrow.className = 'home-voice__eyebrow';
-  eyebrow.textContent = 'Yeni';
+  eyebrow.textContent = 'Deneme';
   const title = document.createElement('h2');
   title.className = 'home-voice__title';
   title.textContent = 'Sesli Zikirmatik';

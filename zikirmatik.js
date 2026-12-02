@@ -61,6 +61,7 @@
       voiceError: 'Mikrofon başlatılamadı.',
       voiceLevel: 'Ses seviyesi',
       voicePause: 'Duraklat',
+      voiceBeta: 'Deneme',
       voiceStateListening: 'Dinliyorum',
       voiceStateAnalyzing: 'Ritim yakalanıyor',
       voiceStateCounting: 'Sayılıyor',
@@ -136,6 +137,7 @@
       voiceError: 'The microphone could not be started.',
       voiceLevel: 'Sound level',
       voicePause: 'Pause',
+      voiceBeta: 'Beta',
       voiceStateListening: 'Listening',
       voiceStateAnalyzing: 'Finding your rhythm',
       voiceStateCounting: 'Counting',
@@ -1456,7 +1458,8 @@
     icon.setAttribute('aria-hidden', 'true');
     const label = el('span', '', t('voiceStart'));
     label.dataset.voiceLabel = 'true';
-    button.append(icon, label);
+    const beta = el('span', 'zm-voice__beta', t('voiceBeta'));
+    button.append(icon, label, beta);
     button.addEventListener('click', () => (voice.active ? stopVoice() : startVoice()));
 
     const panel = el('div', 'zm-voice__panel');
