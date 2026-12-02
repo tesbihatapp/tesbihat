@@ -7496,13 +7496,13 @@ function buildHomeVoiceCard() {
   body.className = 'home-voice__body';
   const eyebrow = document.createElement('span');
   eyebrow.className = 'home-voice__eyebrow';
-  eyebrow.textContent = 'Yeni';
+  eyebrow.textContent = 'Deneme';
   const title = document.createElement('h2');
   title.className = 'home-voice__title';
   title.textContent = 'Sesli Zikirmatik';
   const text = document.createElement('p');
   text.className = 'home-voice__text';
-  text.textContent = 'Zikrinizi söyleyin, sayaç ritminizi yakalayıp kendiliğinden saysın. Araya giren konuşmalar sayılmaz; internetsiz çalışır, sesiniz telefondan çıkmaz.';
+  text.textContent = 'Zikrinizi söyleyin, sayaç zikrinizi tanıyıp kendiliğinden saysın. Yavaş ya da hızlı okumanız fark etmez; araya giren konuşmalar sayılmaz. İnternetsiz çalışır, sesiniz telefondan çıkmaz.';
   body.append(eyebrow, title, text);
 
   const button = document.createElement('button');

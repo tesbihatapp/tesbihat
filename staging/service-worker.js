@@ -12,7 +12,7 @@
    =================================================================== */
 
 /* Precache'i yenilemek ve eski önbellekleri temizlemek için her sürümde artır. */
-const CACHE_VERSION = 'v64';
+const CACHE_VERSION = 'v66';
 
 /* Scope → BASE_PATH (her zaman / ile biter) */
 const SCOPE_URL = self.registration && self.registration.scope
@@ -32,6 +32,7 @@ const RAW_ASSETS = [
   'styles.css',
   'main.js',
   'zikirmatik.js',
+  'zikirmatik-worklet.js',
   'vendor/marked.min.js',
   'vendor/purify.min.js',
   'firebase-config.js',
