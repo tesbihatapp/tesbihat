@@ -49,8 +49,8 @@
       keepAwake: 'Ekran açık',
       voiceStart: 'Sesle say',
       voiceStop: 'Sesle saymayı durdur',
-      voiceListening: 'Dinleniyor. Zikri ara vermeden ya da kısa nefeslerle okuyun; ritminizi yakalayınca saymaya başlar.',
-      voiceCounting: 'Ritminiz yakalandı, sayılıyor. İlk zikirler de eklendi.',
+      voiceListening: 'Zikre başlayın. İlk 2-3 zikirde ritminiz yakalanır, sonra o zikirler de sayıya eklenir.',
+      voiceCounting: 'Sayılıyor. Biriyle konuşacaksanız Duraklat’a basabilirsiniz.',
       voiceSensitivity: 'Hassasiyet',
       voiceLow: 'Düşük',
       voiceMedium: 'Orta',
@@ -61,6 +61,11 @@
       voiceError: 'Mikrofon başlatılamadı.',
       voiceLevel: 'Ses seviyesi',
       voicePause: 'Duraklat',
+      voiceStateListening: 'Dinliyorum',
+      voiceStateAnalyzing: 'Ritim yakalanıyor',
+      voiceStateCounting: 'Sayılıyor',
+      voiceStatePaused: 'Duraklatıldı',
+      voiceFound: 'Ritim yakalandı · ilk {n} zikir eklendi',
       voiceInfoLabel: 'Hassasiyet nedir?',
       voiceInfoIntro: 'Hassasiyet, sesin ne kadar alçak olabileceğini ve ritmin ne kadar düzenli olması gerektiğini belirler.',
       voiceInfoLow: 'Düşük: Gürültülü ortamlar için ya da konuşmaları sayıyorsa. Ses daha yüksek, ritim daha düzenli olmalı.',
@@ -119,8 +124,8 @@
       keepAwake: 'Keep screen on',
       voiceStart: 'Count by voice',
       voiceStop: 'Stop voice counting',
-      voiceListening: 'Listening. Recite without pausing or with short breaths; counting starts once your rhythm is found.',
-      voiceCounting: 'Rhythm found, counting. The first recitations were added too.',
+      voiceListening: 'Start reciting. Your rhythm is found within the first 2-3 dhikr, and those are added to the count too.',
+      voiceCounting: 'Counting. Tap Pause if you need to talk to someone.',
       voiceSensitivity: 'Sensitivity',
       voiceLow: 'Low',
       voiceMedium: 'Medium',
@@ -131,6 +136,11 @@
       voiceError: 'The microphone could not be started.',
       voiceLevel: 'Sound level',
       voicePause: 'Pause',
+      voiceStateListening: 'Listening',
+      voiceStateAnalyzing: 'Finding your rhythm',
+      voiceStateCounting: 'Counting',
+      voiceStatePaused: 'Paused',
+      voiceFound: 'Rhythm found · first {n} added',
       voiceInfoLabel: 'What is sensitivity?',
       voiceInfoIntro: 'Sensitivity sets how quiet the voice may be and how regular the rhythm has to be.',
       voiceInfoLow: 'Low: for noisy rooms or if talking is counted. Needs a louder voice and a more regular rhythm.',
@@ -565,6 +575,7 @@
     spectrum: null,
     edges: null,
     statusTimer: null,
+    state: null,
   };
 
   let pendingVoiceStart = false;
@@ -1249,9 +1260,7 @@
     if (global.__ZM_DEBUG) {
       global.__ZM_DEBUG.push([type, Math.round(global.performance.now()), detail && detail.strength ? Math.round(detail.strength * 100) / 100 : null]);
     }
-    if (type === 'rhythm') {
-      flashVoiceStatus(t('voiceCounting'));
-    } else if (type === 'talk') {
+    if (type === 'talk') {
       flashVoiceStatus(t('voiceRejected'));
     }
   }
@@ -1280,6 +1289,42 @@
     showVoiceProgress();
   }
 
+  /** Mikrofon açıkken sayacın üstündeki durum: dinliyor / ritim aranıyor / sayılıyor. */
+  function updateVoiceState() {
+    if (!ui || !ui.voiceState) {
+      return;
+    }
+    let state = null;
+    if (voice.active) {
+      if (voice.paused) {
+        state = 'paused';
+      } else if (voice.counter && voice.counter.listening) {
+        state = 'counting';
+      } else if (voice.counter && voice.counter.speaking) {
+        state = 'analyzing';
+      } else {
+        state = 'listening';
+      }
+    }
+    if (state === voice.state) {
+      return;
+    }
+    voice.state = state;
+    ui.voiceState.hidden = !state;
+    ui.voiceState.dataset.state = state || '';
+    const keys = { listening: 'voiceStateListening', analyzing: 'voiceStateAnalyzing', counting: 'voiceStateCounting', paused: 'voiceStatePaused' };
+    ui.voiceStateText.textContent = state ? t(keys[state]) : '';
+    if (ui.pad) {
+      ui.pad.classList.toggle('is-analyzing', state === 'analyzing');
+    }
+    // Durumu sayacın içinde de göster: kullanıcı oraya bakıyor.
+    if (ui.tapHint) {
+      ui.tapHint.textContent = state ? t(keys[state]) : t('padLabel');
+      ui.tapHint.dataset.state = state || '';
+      ui.tapHint.hidden = state ? false : ui.tapHint.dataset.total > 0;
+    }
+  }
+
   function voiceTick() {
     if (!voice.active || !ui) {
       return;
@@ -1292,16 +1337,24 @@
       ui.voiceMeter.classList.toggle('is-speaking', !voice.paused && voice.counter.listening);
     }
     if (voice.paused) {
+      updateVoiceState();
       return;
     }
+    const wasCounting = voice.counter.listening;
     const added = voice.counter.process(level, readFeatures(), now);
     if (global.__ZM_DEBUG && added > 0) {
       global.__ZM_DEBUG.push([Math.round(now), added, Math.round(voice.counter.period || 0)]);
     }
     if (added > 0) {
       addVoiceCounts(added);
-      showVoiceProgress();
+      if (!wasCounting && voice.counter.listening) {
+        // Ritim yakalandı: beklerken okunanlar topluca eklendi, bunu göster.
+        flashVoiceStatus(t('voiceFound', { n: added }));
+      } else {
+        showVoiceProgress();
+      }
     }
+    updateVoiceState();
   }
 
   async function startVoice() {
@@ -1374,6 +1427,7 @@
     if (ui) {
       setVoiceStatus('');
       updateVoiceUI();
+      updateVoiceState();
       syncWakeLock();
     }
   }
@@ -1561,6 +1615,13 @@
     pad.addEventListener('click', increment);
     padWrap.append(pad);
 
+    const voiceState = el('div', 'zm-voice-state');
+    voiceState.hidden = true;
+    voiceState.setAttribute('aria-live', 'polite');
+    const voiceStateDot = el('span', 'zm-voice-state__dot');
+    voiceStateDot.setAttribute('aria-hidden', 'true');
+    const voiceStateText = el('span', 'zm-voice-state__text');
+    voiceState.append(voiceStateDot, voiceStateText);
     const meta = el('div', 'zm-meta');
     const round = el('span', 'zm-chip zm-chip--round');
     const total = el('span', 'zm-chip');
@@ -1606,7 +1667,7 @@
 
     const voiceBlock = buildVoice();
 
-    hero.append(header, arabic, label, padWrap, meta, finished, controls, voiceBlock.wrap, toggles, hint, live);
+    hero.append(header, arabic, label, voiceState, padWrap, meta, finished, controls, voiceBlock.wrap, toggles, hint, live);
 
     Object.assign(ui, {
       hero,
@@ -1620,6 +1681,8 @@
       tapHint,
       round,
       total,
+      voiceState,
+      voiceStateText,
       next,
       finished,
       undoButton,
@@ -1879,7 +1942,8 @@
 
     ui.count.textContent = formatNumber(view.display);
     ui.target.textContent = view.target > 0 ? `/ ${formatNumber(view.target)}` : '∞';
-    ui.tapHint.hidden = view.total > 0;
+    ui.tapHint.dataset.total = String(view.total);
+    ui.tapHint.hidden = voice.state ? false : view.total > 0;
 
     const circumference = 2 * Math.PI * 54;
     ui.bar.style.strokeDasharray = `${circumference}`;
@@ -1968,8 +2032,8 @@
     if (pendingVoiceStart) {
       pendingVoiceStart = false;
       startVoice();
-      if (ui.voiceButton && typeof ui.voiceButton.scrollIntoView === 'function') {
-        ui.voiceButton.scrollIntoView({ block: 'center' });
+      if (ui.pad && typeof ui.pad.scrollIntoView === 'function') {
+        ui.pad.scrollIntoView({ block: 'start' });
       }
     }
 
