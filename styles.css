@@ -4542,6 +4542,17 @@ body.cevsen-settings-open {
   transition: background var(--transition-fast), color var(--transition-fast);
 }
 
+.zm-voice__beta {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
 .zm-voice__toggle.is-on {
   background: var(--accent-color);
   border-color: transparent;
