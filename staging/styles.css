@@ -4539,6 +4539,47 @@ body.cevsen-settings-open {
   color: var(--accent-color);
 }
 
+.zm-voice__sensitivity-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.zm-voice__info {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--accent-color);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.zm-voice__info[aria-expanded="true"] {
+  background: var(--accent-soft-bg);
+}
+
+.zm-voice__info-panel {
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: var(--surface-overlay);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.zm-voice__info-panel p {
+  margin: 0;
+}
+
+.zm-voice__info-panel ul {
+  margin: 0.45rem 0;
+  padding-left: 1.1rem;
+}
+
+.zm-voice__info-panel li + li {
+  margin-top: 0.3rem;
+}
+
 .zm-voice__pause {
   align-self: center;
   min-height: 42px;
