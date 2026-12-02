@@ -64,6 +64,12 @@
       voiceReady: 'Dinleniyor. Ara vermeden okuyabilirsiniz.',
       voiceRelearn: 'Yeniden öğret',
       voicePause: 'Duraklat',
+      voiceInfoLabel: 'Hassasiyet nedir?',
+      voiceInfoIntro: 'Hassasiyet, ne kadar alçak ve kısa bir sesin sayılmaya aday olacağını belirler.',
+      voiceInfoLow: 'Düşük: Gürültülü ortamlar için ya da fazladan sayıyorsa. Ses, arka plandan 4 kat yüksek olmalı; zikirler arasında 0,4 sn ara aranır.',
+      voiceInfoMedium: 'Orta: Çoğu durumda yeterli. Ses arka plandan 3 kat yüksek olmalı; 0,3 sn ara aranır.',
+      voiceInfoHigh: 'Yüksek: Alçak sesle ya da hızlı okuyorsanız. Ses arka plandan 2 kat yüksek yeter, 0,2 sn ara aranır; ufak sesleri de yakalayabilir.',
+      voiceInfoNote: 'Sesin zikir olup olmadığına hassasiyet değil, ilk 3 zikirde öğrenilen ses parmak izi karar verir.',
       voiceResume: 'Devam et',
       voicePaused: 'Duraklatıldı. Konuşmanız sayılmıyor.',
       voiceRejected: 'Zikre benzemeyen bir ses duyuldu, sayılmadı.',
@@ -131,6 +137,12 @@
       voiceReady: 'Listening. You can recite without pausing.',
       voiceRelearn: 'Learn again',
       voicePause: 'Pause',
+      voiceInfoLabel: 'What is sensitivity?',
+      voiceInfoIntro: 'Sensitivity decides how quiet and how short a sound can be and still be considered.',
+      voiceInfoLow: 'Low: for noisy rooms or when it counts too many. The voice must be 4× the background; a 0.4 s pause separates dhikr.',
+      voiceInfoMedium: 'Medium: fine for most cases. 3× the background; a 0.3 s pause.',
+      voiceInfoHigh: 'High: for soft or fast recitation. 2× the background is enough, a 0.2 s pause; may also pick up small noises.',
+      voiceInfoNote: 'Whether a sound is the dhikr is decided by the fingerprint learned from the first 3 recitations, not by sensitivity.',
       voiceResume: 'Resume',
       voicePaused: 'Paused. Talking is not counted.',
       voiceRejected: 'Heard something that is not the dhikr; not counted.',
@@ -1439,7 +1451,26 @@
     const meter = el('span', 'zm-voice__meter-fill');
     meterTrack.append(meter);
     const sensitivityRow = el('div', 'zm-voice__sensitivity');
-    sensitivityRow.append(el('span', 'zm-voice__sensitivity-label', t('voiceSensitivity')));
+    const labelWrap = el('span', 'zm-voice__sensitivity-label');
+    labelWrap.append(document.createTextNode(t('voiceSensitivity')));
+    const infoButton = el('button', 'zm-voice__info', 'ⓘ');
+    infoButton.type = 'button';
+    infoButton.setAttribute('aria-label', t('voiceInfoLabel'));
+    infoButton.setAttribute('aria-expanded', 'false');
+    labelWrap.append(infoButton);
+    sensitivityRow.append(labelWrap);
+    const info = el('div', 'zm-voice__info-panel');
+    info.hidden = true;
+    info.id = 'zm-voice-info';
+    infoButton.setAttribute('aria-controls', info.id);
+    info.append(el('p', '', t('voiceInfoIntro')));
+    const list = el('ul');
+    ['voiceInfoLow', 'voiceInfoMedium', 'voiceInfoHigh'].forEach((key) => list.append(el('li', '', t(key))));
+    info.append(list, el('p', 'muted', t('voiceInfoNote')));
+    infoButton.addEventListener('click', () => {
+      info.hidden = !info.hidden;
+      infoButton.setAttribute('aria-expanded', info.hidden ? 'false' : 'true');
+    });
     const options = el('div', 'zm-voice__levels');
     [['low', 'voiceLow'], ['medium', 'voiceMedium'], ['high', 'voiceHigh']].forEach(([level, key]) => {
       const option = el('button', 'zm-voice__level', t(key));
@@ -1455,7 +1486,7 @@
     const relearn = el('button', 'zm-voice__relearn', t('voiceRelearn'));
     relearn.type = 'button';
     relearn.addEventListener('click', relearnVoice);
-    panel.append(meterTrack, pause, sensitivityRow, relearn, el('p', 'zm-voice__help muted', t('voiceHelp')));
+    panel.append(meterTrack, pause, sensitivityRow, info, relearn, el('p', 'zm-voice__help muted', t('voiceHelp')));
 
     const status = el('p', 'zm-voice__status');
     status.setAttribute('aria-live', 'polite');
